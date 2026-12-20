@@ -4,7 +4,7 @@ import { Command, InvalidArgumentError, Option } from 'commander';
 import { ConfigError, loadConfig, type Config } from './core/config.js';
 import { SEVERITIES } from './core/types.js';
 import { exampleChangeSet, listExamples } from './examples.js';
-import { publishReview } from './github/publish.js';
+import { publishReview, resolveLogin } from './github/publish.js';
 import { ProviderError } from './llm/providers/http.js';
 import { renderTerminal } from './report/terminal.js';
 import { FORMATS, writeReports, type Format } from './report/write.js';
@@ -117,6 +117,7 @@ withCommon(
       octokit,
       { owner, repo, pullNumber: options.pr, headSha: changeSet.headSha },
       result,
+      await resolveLogin(octokit),
     );
     console.log(`published: summary ${published.summary}, ${String(published.inlineCreated)} inline comment(s)`);
   } else {

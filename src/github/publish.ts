@@ -7,16 +7,27 @@ export type PublishTarget = { owner: string; repo: string; pullNumber: number; h
 
 export type PublishOptions = { inlineMinSeverity: Severity; maxInlineComments: number };
 
+/** The login that comments are posted as. The default GITHUB_TOKEN cannot call GET /user and posts as github-actions[bot]. */
+export async function resolveLogin(octokit: Octokit): Promise<string> {
+  try {
+    return (await octokit.rest.users.getAuthenticated()).data.login;
+  } catch {
+    return 'github-actions[bot]';
+  }
+}
+
 const findingMarker = (id: string) => `<!-- ai-code-reviewer:finding:${id} -->`;
 
 /**
  * Posts (or updates) one summary comment and adds inline comments for new findings only, so
- * re-running on every push does not flood the pull request with duplicates.
+ * re-running on every push does not flood the pull request with duplicates. Markers are only
+ * trusted on comments written by `login`: anyone can paste a marker into their own comment.
  */
 export async function publishReview(
   octokit: Octokit,
   target: PublishTarget,
   result: ReviewResult,
+  login: string,
   options: PublishOptions = { inlineMinSeverity: 'medium', maxInlineComments: 25 },
 ): Promise<{ summary: 'created' | 'updated'; inlineCreated: number }> {
   const { owner, repo, pullNumber, headSha } = target;
@@ -28,7 +39,7 @@ export async function publishReview(
     issue_number: pullNumber,
     per_page: 100,
   });
-  const existing = comments.find((comment) => comment.body?.includes(COMMENT_MARKER));
+  const existing = comments.find((comment) => comment.user?.login === login && comment.body?.includes(COMMENT_MARKER));
   if (existing) await octokit.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
   else await octokit.rest.issues.createComment({ owner, repo, issue_number: pullNumber, body });
 
@@ -39,9 +50,11 @@ export async function publishReview(
     per_page: 100,
   });
   const alreadyPosted = new Set(
-    reviewComments.flatMap((comment) =>
-      [...comment.body.matchAll(/<!-- ai-code-reviewer:finding:([a-f0-9]+) -->/g)].map((match) => match[1]),
-    ),
+    reviewComments
+      .filter((comment) => comment.user.login === login)
+      .flatMap((comment) =>
+        [...comment.body.matchAll(/<!-- ai-code-reviewer:finding:([a-f0-9]+) -->/g)].map((match) => match[1]),
+      ),
   );
 
   const inline = result.findings
