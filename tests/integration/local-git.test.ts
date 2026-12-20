@@ -60,4 +60,21 @@ describe('local git source', () => {
     expect(result.findings.map((finding) => finding.ruleId)).toEqual(['async-foreach']);
     git('checkout', '-q', '--', '.');
   });
+
+  it('includes untracked files and paths with spaces or non-ASCII characters', async () => {
+    writeFileSync(join(repo, 'src/new file.ts'), 'export const parse = (raw: string) => JSON.parse(raw);\n');
+    writeFileSync(join(repo, 'src/café.ts'), 'export const x: any = 1;\n');
+    const set = await localChangeSet({ cwd: repo, base: 'main' });
+    expect(set.files.map((file) => [file.path, file.status, file.content !== undefined]).sort()).toEqual([
+      ['src/café.ts', 'added', true],
+      ['src/new file.ts', 'added', true],
+    ]);
+    const result = await review(set, { config: defaultConfig() });
+    expect(result.findings.map((finding) => `${finding.path}:${finding.ruleId}`).sort()).toEqual([
+      'src/café.ts:explicit-any',
+      'src/new file.ts:unguarded-json-parse',
+    ]);
+    rmSync(join(repo, 'src/new file.ts'));
+    rmSync(join(repo, 'src/café.ts'));
+  });
 });

@@ -52,8 +52,47 @@ export function parseHunks(patch: string): Hunk[] {
   return hunks;
 }
 
+/**
+ * Git ends `---`/`+++` paths containing spaces with a tab, and C-quotes paths with special or
+ * (without core.quotePath=false) non-ASCII characters: "b/caf\303\251.ts".
+ */
+export function unquotePath(raw: string): string {
+  const value = raw.replace(/\t.*$/, '');
+  if (!value.startsWith('"') || !value.endsWith('"')) return value;
+  const bytes: number[] = [];
+  const simple: Record<string, string> = {
+    n: '\n',
+    t: '\t',
+    r: '\r',
+    '"': '"',
+    '\\': '\\',
+    a: '\x07',
+    b: '\b',
+    f: '\f',
+    v: '\v',
+  };
+  const body = value.slice(1, -1);
+  for (let index = 0; index < body.length; index++) {
+    const char = body[index] ?? '';
+    if (char !== '\\') {
+      bytes.push(...Buffer.from(char, 'utf8'));
+      continue;
+    }
+    const octal = /^[0-7]{3}/.exec(body.slice(index + 1))?.[0];
+    if (octal) {
+      bytes.push(Number.parseInt(octal, 8));
+      index += 3;
+    } else {
+      const next = body[index + 1] ?? '';
+      bytes.push(...Buffer.from(simple[next] ?? next, 'utf8'));
+      index += 1;
+    }
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+
 function stripPrefix(path: string): string {
-  return path.replace(/^[ab]\//, '');
+  return unquotePath(path).replace(/^[ab]\//, '');
 }
 
 /** Parses a multi-file unified diff as produced by `git diff`. */
@@ -76,8 +115,8 @@ export function parseUnifiedDiff(diff: string): DiffFile[] {
       else if (line.startsWith('deleted file mode')) status = 'deleted';
       else if (line.startsWith('rename from ')) {
         status = 'renamed';
-        oldPath = line.slice('rename from '.length);
-      } else if (line.startsWith('rename to ')) newPath = line.slice('rename to '.length);
+        oldPath = unquotePath(line.slice('rename from '.length));
+      } else if (line.startsWith('rename to ')) newPath = unquotePath(line.slice('rename to '.length));
       else if (line.startsWith('Binary files') || line.startsWith('GIT binary patch')) binary = true;
       else if (line.startsWith('--- ') && line !== '--- /dev/null') oldPath = stripPrefix(line.slice(4));
       else if (line.startsWith('+++ ') && line !== '+++ /dev/null') newPath = stripPrefix(line.slice(4));

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { parseUnifiedDiff } from '../diff/parse.js';
 import type { ChangeSet, ChangedFile } from '../diff/types.js';
@@ -9,7 +9,7 @@ const exec = promisify(execFile);
 
 async function git(args: string[], cwd: string, okExitCodes = [0]): Promise<string> {
   try {
-    const { stdout } = await exec('git', args, { cwd, maxBuffer: 64 * 1024 * 1024 });
+    const { stdout } = await exec('git', ['-c', 'core.quotePath=false', ...args], { cwd, maxBuffer: 64 * 1024 * 1024 });
     return stdout;
   } catch (error) {
     const failure = error as { code?: number; stdout?: string; stderr?: string };
@@ -30,7 +30,16 @@ export async function localChangeSet(options: {
   const { cwd, base, head } = options;
   const mergeBase = (await git(['merge-base', base, head ?? 'HEAD'], cwd)).trim();
   const diffArgs = head ? ['diff', ...DIFF_FLAGS, mergeBase, head] : ['diff', ...DIFF_FLAGS, mergeBase];
-  const diff = await git(diffArgs, cwd);
+  let diff = await git(diffArgs, cwd);
+  if (!head) {
+    // `git diff` ignores untracked files, but a brand-new file is exactly what a review should see.
+    const untracked = (await git(['ls-files', '--others', '--exclude-standard', '-z'], cwd))
+      .split('\0')
+      .filter(Boolean);
+    for (const path of untracked)
+      diff += await git(['diff', '--no-index', ...DIFF_FLAGS, '--', '/dev/null', path], cwd, [0, 1]);
+  }
+  const notices: string[] = [];
   const subject = head ? (await git(['log', '-1', '--format=%s', head], cwd)).trim() : 'Local changes';
 
   const files: ChangedFile[] = await Promise.all(
@@ -39,6 +48,7 @@ export async function localChangeSet(options: {
       const content = head
         ? await git(['show', `${head}:${file.path}`], cwd).catch(() => undefined)
         : await readFile(join(cwd, file.path), 'utf8').catch(() => undefined);
+      if (content === undefined) notices.push(`Could not read ${file.path}; AST rules skipped it.`);
       return content === undefined ? file : { ...file, content };
     }),
   );
@@ -48,6 +58,7 @@ export async function localChangeSet(options: {
     description: '',
     origin: { kind: 'local', label: `${base}...${head ?? 'working tree'}` },
     files,
+    notices,
   };
 }
 
@@ -59,7 +70,8 @@ export async function directoryChangeSet(options: {
   description: string;
   label: string;
 }): Promise<ChangeSet> {
-  const { beforeDir, afterDir } = options;
+  const beforeDir = resolve(options.beforeDir);
+  const afterDir = resolve(options.afterDir);
   const diff = await git(['diff', '--no-index', ...DIFF_FLAGS, '--', beforeDir, afterDir], process.cwd(), [0, 1]);
   const strip = (path: string) =>
     path.replace(/^\/?/, '').replace(new RegExp(`^${escape(afterDir)}/|^${escape(beforeDir)}/`), '');
