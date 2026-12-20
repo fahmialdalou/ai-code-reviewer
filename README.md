@@ -57,7 +57,7 @@ flowchart LR
 | **Fencing**                                 | Untrusted content sits inside `<untrusted id="…">` with a random id the content cannot contain, so it cannot close the fence.                      |
 | **Schema + grounding**                      | Model output is zod-validated JSON. A finding on an unknown file or an unchanged line is dropped and counted.                                      |
 | **Budget planner**                          | Files are sent riskiest first (auth, payments, SQL, files with rule hits) until token, request or cost caps are reached. Skipped files are listed. |
-| **Merge**                                   | When a rule and the model report the same line and category, the rule wins.                                                                        |
+| **Merge**                                   | Different rules on one line are all kept. A model finding is dropped when a rule already reports the same category on that line.                   |
 
 Details and the failure matrix: [docs/architecture.md](docs/architecture.md). The decisions behind them:
 
@@ -105,7 +105,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
-The action writes the Markdown report to the job summary and the HTML report to `ai-review-output/`. It reads `.ai-review.yml` from the pull request's **base** commit, so a pull request cannot lower its own threshold. Fork pull requests get no secrets; the action then runs rules only and says so. With `publish: true` it updates one summary comment and adds inline comments only for findings it has not posted before.
+The action writes the Markdown report to the job summary and the HTML report to `ai-review-output/`. It reads `.ai-review.yml` from the pull request's **base** commit, so a pull request cannot lower its own threshold. Fork pull requests get no secrets and a read-only token; the action then runs rules only, skips commenting, and says so in the job summary. With `publish: true` it updates one summary comment and adds inline comments only for findings it has not posted before.
 
 ### Using a real model
 
@@ -140,7 +140,7 @@ All configuration options, with defaults, are in [`.ai-review.yml`](.ai-review.y
 ## Development
 
 ```bash
-pnpm test               # 63 unit tests
+pnpm test               # 79 unit tests
 pnpm build              # tsc + esbuild bundle of the action (dist/action.js)
 pnpm test:integration   # CLI, real git repositories, and the bundled action against a fake GitHub API
 pnpm examples:render    # regenerate examples/output and the screenshots
@@ -152,7 +152,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for adding rules or providers.
 
 - Rules see one file's syntax tree. There is no cross-module data flow, so a value sanitised in another file still triggers `unsafe-html`.
 - Injection detection is a heuristic. The structural layers limit the damage; they do not make the model immune.
-- Token counts are estimates (characters ÷ 4). Real usage from the provider is reported separately.
+- Token counts are estimates (characters ÷ 3, which over-counts for most code). The cost cap is only as good as this estimate and the `pricing` you configure. Real usage from the provider is reported separately.
 - JavaScript and TypeScript only for rules. Other languages still get the model layer.
 
 ## License

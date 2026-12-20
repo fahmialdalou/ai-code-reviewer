@@ -20,7 +20,7 @@ flowchart TD
     PLAN --> LLM[Provider<br/>mock · Anthropic · OpenAI · Gemini]
     LLM --> VAL[zod schema validation]
     VAL --> GROUND[Grounding<br/>known file, added line, per-file cap]
-    RULES & GUARD & GROUND --> MERGE[Merge and dedupe<br/>rule > guard > model on ties]
+    RULES & GUARD & GROUND --> MERGE[Merge and dedupe<br/>model yields to rules]
     MERGE --> RESULT[ReviewResult<br/>verdict from severities only]
     RESULT --> HTML[HTML report] & MD[Markdown] & JSON[JSON] & TERM[Terminal]
     RESULT -- opt-in --> PUB[Publish<br/>upserted summary + new inline comments]
@@ -48,7 +48,7 @@ flowchart TD
 | Model output                                 | **No**                                           | Schema-validated, grounded to added lines, escaped. Cannot affect the verdict beyond its own severities. |
 | Provider API keys                            | Secret                                           | Read from the environment only; never logged; not included in error messages.                            |
 
-In GitHub Actions the workspace contains the pull request's own changes, so a config read from it could switch off the very check it is subject to (`failOn: never`, or `allowExternalProviders: true`). The action therefore fetches `.ai-review.yml` from the pull request's **base commit** through the API, unless the workflow passes an explicit `config` path. With `pull_request` (not `pull_request_target`), a fork's run also has a read-only token and no secrets.
+In GitHub Actions the workspace contains the pull request's own changes, so a config read from it could switch off the very check it is subject to (`failOn: never`, or `allowExternalProviders: true`). The action therefore fetches the config from the pull request's **base commit** through the API, including when the workflow names an explicit `config` path. With `pull_request` (not `pull_request_target`), a fork's run also has a read-only token and no secrets.
 
 ## Failure handling
 
@@ -58,6 +58,9 @@ In GitHub Actions the workspace contains the pull request's own changes, so a co
 | Model returns invalid JSON or schema violations             | Chunk discarded, notice added, run continues.                                                        |
 | Model output truncated (`max_tokens`, `length`, non-`STOP`) | Treated as a failure, never parsed partially.                                                        |
 | API key missing in the action                               | Falls back to rules only with a notice (fork pull requests). The CLI fails with exit code 2 instead. |
+| Fork pull request with `publish: true`                      | Comments are skipped with a notice (read-only token); verdict, outputs and job summary still work.   |
+| Publishing fails (e.g. missing permission)                  | Warning; the verdict and outputs are unaffected.                                                     |
+| Invalid action input (`fail-on: hgih`)                      | Exit code 2. A typo must not silently disable the gate.                                              |
 | A rule throws on unusual syntax                             | Notice for that rule and file; other rules still run.                                                |
 | File content unavailable from GitHub                        | Notice; the file is still reviewed by the model from its patch.                                      |
 | Cost estimate over `maxCostUsd`                             | Model step skipped before any request.                                                               |

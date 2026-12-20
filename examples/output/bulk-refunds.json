@@ -6,7 +6,7 @@
       "kind": "example",
       "label": "examples/bulk-refunds"
     },
-    "generatedAt": "2026-12-20T01:11:51.399Z",
+    "generatedAt": "2026-12-20T01:26:11.475Z",
     "provider": {
       "name": "mock",
       "model": "deterministic-heuristics",
@@ -19,7 +19,7 @@
   "summary": "Reviewed 2 file(s) with offline heuristics: 1 observation(s) (defensive).",
   "findings": [
     {
-      "id": "3bd3ef7ee8e1",
+      "id": "064ea7d164a7",
       "source": "rule",
       "ruleId": "sql-interpolation",
       "category": "security",
@@ -34,7 +34,7 @@
       }
     },
     {
-      "id": "9c15a399919d",
+      "id": "e6a155a1e196",
       "source": "rule",
       "ruleId": "async-foreach",
       "category": "correctness",
@@ -49,7 +49,7 @@
       }
     },
     {
-      "id": "8ed425e886de",
+      "id": "8e60fe18ca58",
       "source": "llm",
       "ruleId": "llm/defensive",
       "category": "defensive",
@@ -64,7 +64,7 @@
       }
     },
     {
-      "id": "d19fd6947508",
+      "id": "99a86d388630",
       "source": "rule",
       "ruleId": "empty-catch",
       "category": "defensive",
@@ -79,7 +79,7 @@
       }
     },
     {
-      "id": "fd363321a963",
+      "id": "fa4907a3d435",
       "source": "rule",
       "ruleId": "fetch-without-timeout",
       "category": "defensive",
@@ -94,7 +94,7 @@
       }
     },
     {
-      "id": "8a74e815a705",
+      "id": "a2eabb618083",
       "source": "rule",
       "ruleId": "explicit-any",
       "category": "maintainability",
@@ -108,7 +108,7 @@
       }
     },
     {
-      "id": "0ff04acfe2ac",
+      "id": "412fbc4acad5",
       "source": "rule",
       "ruleId": "console-log",
       "category": "maintainability",
@@ -157,7 +157,7 @@
   "usage": {
     "requests": 1,
     "failedRequests": 0,
-    "inputTokens": 899,
-    "outputTokens": 140
+    "inputTokens": 1200,
+    "outputTokens": 186
   }
 }

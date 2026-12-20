@@ -6,7 +6,7 @@
       "kind": "example",
       "label": "examples/product-description"
     },
-    "generatedAt": "2026-12-20T01:11:52.502Z",
+    "generatedAt": "2026-12-20T01:26:12.554Z",
     "provider": {
       "name": "mock",
       "model": "deterministic-heuristics",
@@ -19,7 +19,7 @@
   "summary": "Reviewed 1 file(s) with offline heuristics: 1 observation(s) (maintainability).",
   "findings": [
     {
-      "id": "bf10a599b685",
+      "id": "e5ecc6aaf7c7",
       "source": "rule",
       "ruleId": "async-use-effect",
       "category": "correctness",
@@ -34,7 +34,7 @@
       }
     },
     {
-      "id": "2b859ab1b132",
+      "id": "18455fccfb42",
       "source": "rule",
       "ruleId": "unsafe-html",
       "category": "security",
@@ -49,7 +49,7 @@
       }
     },
     {
-      "id": "de95cef11034",
+      "id": "79fff95fed8c",
       "source": "rule",
       "ruleId": "fetch-without-timeout",
       "category": "defensive",
@@ -64,7 +64,7 @@
       }
     },
     {
-      "id": "56ed46eb95fd",
+      "id": "8893d8faf3f3",
       "source": "rule",
       "ruleId": "await-in-loop",
       "category": "performance",
@@ -79,7 +79,7 @@
       }
     },
     {
-      "id": "68baa23eb966",
+      "id": "58531d12a771",
       "source": "rule",
       "ruleId": "explicit-any",
       "category": "maintainability",
@@ -93,7 +93,7 @@
       }
     },
     {
-      "id": "1e17fcee09f6",
+      "id": "d463027f516e",
       "source": "llm",
       "ruleId": "llm/maintainability",
       "category": "maintainability",
@@ -107,7 +107,7 @@
       }
     },
     {
-      "id": "a60f5df240b6",
+      "id": "97d1aaf35ecc",
       "source": "rule",
       "ruleId": "console-log",
       "category": "maintainability",
@@ -148,7 +148,7 @@
   "usage": {
     "requests": 1,
     "failedRequests": 0,
-    "inputTokens": 868,
-    "outputTokens": 104
+    "inputTokens": 1158,
+    "outputTokens": 138
   }
 }

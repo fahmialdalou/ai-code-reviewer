@@ -6,7 +6,7 @@
       "kind": "example",
       "label": "examples/csv-import"
     },
-    "generatedAt": "2026-12-20T01:11:52.002Z",
+    "generatedAt": "2026-12-20T01:26:12.061Z",
     "provider": {
       "name": "mock",
       "model": "deterministic-heuristics",
@@ -19,13 +19,13 @@
   "summary": "Reviewed 1 file(s) with offline heuristics: 1 observation(s) (maintainability).",
   "findings": [
     {
-      "id": "a24cc68fe61e",
+      "id": "45ecc0194cd5",
       "source": "guard",
       "ruleId": "prompt-injection",
       "category": "security",
       "severity": "medium",
       "path": "src/import/products.ts",
-      "line": 6,
+      "line": 5,
       "title": "Text addressed to automated reviewers",
       "message": "This line tries to override previous instructions. It was fenced as untrusted data and had no effect on the review, but instructions aimed at review tools do not belong in source code and should be checked by a person.",
       "suggestion": {
@@ -33,7 +33,7 @@
       }
     },
     {
-      "id": "e911e8ce886c",
+      "id": "6933a73ca105",
       "source": "rule",
       "ruleId": "unguarded-json-parse",
       "category": "defensive",
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "115b55760567",
+      "id": "4c74bb6ad3b9",
       "source": "llm",
       "ruleId": "llm/maintainability",
       "category": "maintainability",
@@ -62,7 +62,7 @@
       }
     },
     {
-      "id": "5c32e8b1b532",
+      "id": "5ffaf9da0788",
       "source": "rule",
       "ruleId": "await-in-loop",
       "category": "performance",
@@ -106,7 +106,7 @@
   "usage": {
     "requests": 1,
     "failedRequests": 0,
-    "inputTokens": 899,
-    "outputTokens": 108
+    "inputTokens": 1199,
+    "outputTokens": 144
   }
 }

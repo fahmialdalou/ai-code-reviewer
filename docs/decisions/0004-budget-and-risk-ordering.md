@@ -14,10 +14,10 @@ Before any request, the planner:
 2. Packs files greedily, highest risk first, into requests that stay under `maxInputTokensPerRequest`, up to `maxRequests` and `maxTotalInputTokens`.
 3. Estimates worst-case cost when `pricing` is configured. If it exceeds `maxCostUsd`, the model step is skipped entirely, not partially.
 
-Every skipped file is listed in the report with its reason. Token counts use a conservative characters-divided-by-four estimate, so the tool needs no tokenizer dependency per provider.
+Every skipped file is listed in the report with its reason. Token counts use a characters-divided-by-three estimate, which over-counts for most code, so the tool needs no tokenizer dependency per provider. Per-request overhead (system prompt, metadata) is counted against the total before a new request is opened. `maxCostUsd` without `pricing` is a configuration error, because the cap could not be enforced.
 
 ## Consequences
 
-- Cost has a hard ceiling per run that can be checked before anything is sent.
+- Cost has a ceiling per run that is checked before anything is sent. It is an estimate: a tokenizer that counts higher than characters ÷ 3, or wrong `pricing`, can push real cost above it.
 - The estimate is approximate. Actual usage reported by the provider is shown separately.
 - Large pull requests get partial model coverage and full rule coverage, and the report says exactly which files the model did not see.

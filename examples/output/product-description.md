@@ -5,7 +5,7 @@
 
 Reviewed 1 file(s) with AST rules and mock (deterministic-heuristics).
 
-> Reviewed 1 file(s) with offline heuristics: 1 observation(s) (maintainability).
+> Reviewed 1 file\(s\) with offline heuristics: 1 observation\(s\) \(maintainability\).
 
 <details open>
 <summary><code>src/components/ProductDescription.tsx</code> — 7 finding(s)</summary>
@@ -93,4 +93,4 @@ Debug output in application code is unstructured, unredacted and easy to forget.
 
 </details>
 
-<sub>Model findings kept after grounding: 1, dropped: 0. Injection signals: 0. Tokens: 868 in / 104 out.</sub>
+<sub>Model findings kept after grounding: 1, dropped: 0. Injection signals: 0. Tokens: 1158 in / 138 out.</sub>

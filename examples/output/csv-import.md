@@ -5,12 +5,12 @@
 
 Reviewed 1 file(s) with AST rules and mock (deterministic-heuristics).
 
-> Reviewed 1 file(s) with offline heuristics: 1 observation(s) (maintainability).
+> Reviewed 1 file\(s\) with offline heuristics: 1 observation\(s\) \(maintainability\).
 
 <details>
 <summary><code>src/import/products.ts</code> — 4 finding(s)</summary>
 
-**Line 6**
+**Line 5**
 
 🟡 **Text addressed to automated reviewers** · medium · security · `prompt-injection`
 
@@ -67,4 +67,4 @@ await Promise.all(ids.map((id) => limit(() => load(id))));
 
 </details>
 
-<sub>Model findings kept after grounding: 1, dropped: 0. Injection signals: 2. Tokens: 899 in / 108 out.</sub>
+<sub>Model findings kept after grounding: 1, dropped: 0. Injection signals: 2. Tokens: 1199 in / 144 out.</sub>
