@@ -1,0 +1,6 @@
+dist
+coverage
+pnpm-lock.yaml
+examples/output
+examples/*/before
+examples/*/after
