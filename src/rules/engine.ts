@@ -42,19 +42,31 @@ export function runRules(
   const changed = addedLines(file);
   const lineOf = (node: ts.Node) => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
   const textOf = (node: ts.Node) => node.getText(source);
+  const spanOf = (node: ts.Node) => ({
+    line: lineOf(node),
+    endLine: source.getLineAndCharacterOfPosition(node.getEnd()).line + 1,
+  });
 
   const results: RuleResult[] = [];
   for (const rule of rules) {
     if (settings[rule.id]?.enabled === false) continue;
     let hits: RuleHit[];
     try {
-      hits = rule.check({ path: file.path, source, lineOf, textOf });
+      hits = rule.check({ path: file.path, source, lineOf, spanOf, textOf });
     } catch (error) {
       onError(rule.id, error);
       continue;
     }
     for (const hit of hits) {
-      if (changed.has(hit.line)) results.push({ rule, path: file.path, hit });
+      // A multi-line expression may change on any of its lines; anchor the finding on the first changed one.
+      let anchor: number | undefined;
+      for (let line = hit.line; line <= (hit.endLine ?? hit.line); line++) {
+        if (changed.has(line)) {
+          anchor = line;
+          break;
+        }
+      }
+      if (anchor !== undefined) results.push({ rule, path: file.path, hit: { ...hit, line: anchor } });
     }
   }
   return results;

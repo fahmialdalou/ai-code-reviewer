@@ -1,3 +1,4 @@
+import { redactSecrets } from '../core/secrets.js';
 import { createHash } from 'node:crypto';
 import picomatch from 'picomatch';
 import type { Config } from '../core/config.js';
@@ -58,9 +59,13 @@ export type ReviewOptions = {
   now?: () => Date;
 };
 
-const findingId = (finding: Omit<Finding, 'id'>) =>
+/**
+ * Ids identify a problem, not a position: they hash the rule and the code on the line, so the id
+ * survives unrelated lines shifting and model rewording, and re-runs do not repost comments.
+ */
+const findingId = (finding: Omit<Finding, 'id'>, lineText: string, occurrence: number) =>
   createHash('sha256')
-    .update(`${finding.path}:${String(finding.line)}:${finding.ruleId}:${finding.title}`)
+    .update(`${finding.path}\0${finding.ruleId}\0${lineText.trim().replace(/\s+/g, ' ')}\0${String(occurrence)}`)
     .digest('hex')
     .slice(0, 12);
 
@@ -140,9 +145,16 @@ export async function review(changeSet: ChangeSet, options: ReviewOptions): Prom
     );
   }
   for (const file of reviewable) {
-    for (const [line, text] of addedLines(file)) {
-      const signal = detectInjection(text);
+    const added = [...addedLines(file)].sort((left, right) => left[0] - right[0]);
+    let coveredUntil = 0;
+    for (const [index, [line, text]] of added.entries()) {
+      if (line <= coveredUntil) continue;
+      // Instructions are often split over two comment lines, so adjacent added lines are also checked together.
+      const next = added[index + 1];
+      const pair = next && next[0] === line + 1 ? `${text} ${next[1]}` : undefined;
+      const signal = detectInjection(text) ?? (pair === undefined ? undefined : detectInjection(pair));
       if (!signal) continue;
+      coveredUntil = pair === undefined ? line : line + 1;
       injectionSignals += 1;
       raw.push({
         source: 'guard',
@@ -174,6 +186,14 @@ export async function review(changeSet: ChangeSet, options: ReviewOptions): Prom
       redactions += promptFile.redactions;
       return { file: promptFile, score: riskScore(promptFile, ruleHitsByFile.get(file.path) ?? 0) };
     });
+    const redactText = (text: string) => {
+      if (!config.privacy.redactSecrets) return text;
+      const redacted = redactSecrets(text);
+      redactions += redacted.redactions;
+      return redacted.text;
+    };
+    const promptTitle = redactText(changeSet.title);
+    const promptDescription = redactText(changeSet.description);
     const systemProbe = buildSystemPrompt({
       fence: '0'.repeat(16),
       focus: config.llm.focus,
@@ -181,7 +201,7 @@ export async function review(changeSet: ChangeSet, options: ReviewOptions): Prom
       instructions: config.llm.instructions,
     });
     const overhead =
-      estimateTokens(systemProbe) + estimateTokens(changeSet.title + changeSet.description.slice(0, 4_000)) + 200;
+      estimateTokens(systemProbe) + estimateTokens(promptTitle + promptDescription.slice(0, 4_000)) + 200;
     const plan = planBudget(promptFiles, config.budget, overhead);
     for (const skip of plan.skipped) notices.push(`Not sent to the model: ${skip.path} (${skip.reason}).`);
 
@@ -195,11 +215,7 @@ export async function review(changeSet: ChangeSet, options: ReviewOptions): Prom
       );
     } else {
       for (const chunk of plan.chunks) {
-        const fence = createFence([
-          changeSet.title,
-          changeSet.description,
-          ...chunk.files.map((file) => file.rendered),
-        ]);
+        const fence = createFence([promptTitle, promptDescription, ...chunk.files.map((file) => file.rendered)]);
         const request = {
           system: buildSystemPrompt({
             fence,
@@ -209,8 +225,8 @@ export async function review(changeSet: ChangeSet, options: ReviewOptions): Prom
           }),
           user: buildUserPrompt({
             fence,
-            title: changeSet.title,
-            description: changeSet.description,
+            title: promptTitle,
+            description: promptDescription,
             files: chunk.files,
           }),
           files: chunk.files,
@@ -245,28 +261,47 @@ export async function review(changeSet: ChangeSet, options: ReviewOptions): Prom
       notices.push(`${String(redactions)} secret-like value(s) were redacted before sending code to the model.`);
   }
 
-  // 4. Merge, filter and decide.
+  // 4. Merge, filter and decide. Distinct rules on one line are all kept; a model finding is
+  // dropped when a deterministic finding of the same category already covers that line.
   const merged = new Map<string, Omit<Finding, 'id'>>();
+  const coveredByRules = new Set<string>();
   let duplicatesMerged = 0;
-  const sourcePriority = { guard: 3, rule: 2, llm: 1 } as const;
-  for (const finding of raw) {
-    const key = `${finding.path}:${String(finding.line)}:${finding.category}`;
-    const existing = merged.get(key);
-    if (!existing) {
-      merged.set(key, finding);
+  const ordered = [
+    ...raw.filter((finding) => finding.source !== 'llm'),
+    ...raw.filter((finding) => finding.source === 'llm'),
+  ];
+  for (const finding of ordered) {
+    const lineCategory = `${finding.path}:${String(finding.line)}:${finding.category}`;
+    if (finding.source !== 'llm') {
+      const key = `${finding.path}:${String(finding.line)}:${finding.ruleId}`;
+      if (merged.has(key)) duplicatesMerged += 1;
+      else merged.set(key, finding);
+      coveredByRules.add(lineCategory);
       continue;
     }
-    duplicatesMerged += 1;
-    const better =
-      severityRank(finding.severity) > severityRank(existing.severity) ||
-      (finding.severity === existing.severity && sourcePriority[finding.source] > sourcePriority[existing.source]);
-    if (better) merged.set(key, finding);
+    if (coveredByRules.has(lineCategory)) {
+      duplicatesMerged += 1;
+      continue;
+    }
+    const key = `llm:${lineCategory}`;
+    const existing = merged.get(key);
+    if (existing) duplicatesMerged += 1;
+    if (!existing || severityRank(finding.severity) > severityRank(existing.severity)) merged.set(key, finding);
   }
 
   const all = [...merged.values()];
   const kept = all.filter((finding) => atLeast(finding.severity, config.minSeverity));
-  const findings: Finding[] = kept
-    .map((finding) => ({ id: findingId(finding), ...finding }))
+  const lineTexts = new Map(changeSet.files.map((file) => [file.path, addedLines(file)]));
+  const occurrences = new Map<string, number>();
+  const findings: Finding[] = [...kept]
+    .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
+    .map((finding) => {
+      const lineText = lineTexts.get(finding.path)?.get(finding.line) ?? '';
+      const base = `${finding.path}\0${finding.ruleId}\0${lineText.trim()}`;
+      const occurrence = occurrences.get(base) ?? 0;
+      occurrences.set(base, occurrence + 1);
+      return { id: findingId(finding, lineText, occurrence), ...finding };
+    })
     .sort(
       (a, b) => severityRank(b.severity) - severityRank(a.severity) || a.path.localeCompare(b.path) || a.line - b.line,
     );

@@ -109,7 +109,7 @@ const sqlInterpolation: Rule = {
   category: 'security',
   severity: 'critical',
   description: 'Values interpolated into SQL text allow SQL injection.',
-  check({ source, lineOf }) {
+  check({ spanOf, source }) {
     const hits: RuleHit[] = [];
     walk(source, (node) => {
       if (!ts.isCallExpression(node)) return;
@@ -117,7 +117,7 @@ const sqlInterpolation: Rule = {
       const first = node.arguments[0];
       if (!name || !QUERY_METHODS.has(name) || !first || !interpolatedSql(first)) return;
       hits.push({
-        line: lineOf(node),
+        ...spanOf(node),
         message:
           'User-controlled values in this query text can change the query itself. Pass them as parameters instead.',
         suggestion: {
@@ -137,12 +137,12 @@ const unsafeHtml: Rule = {
   category: 'security',
   severity: 'high',
   description: 'Rendering HTML from data without sanitisation enables cross-site scripting.',
-  check({ source, lineOf, textOf }) {
+  check({ spanOf, source, textOf }) {
     const hits: RuleHit[] = [];
     const sanitised = (text: string) => /sanitiz|DOMPurify|escapeHtml/i.test(text);
     const hit = (node: ts.Node) =>
       hits.push({
-        line: lineOf(node),
+        ...spanOf(node),
         message:
           "This renders a string as HTML. If any part of it comes from users, a CMS or an API, it can execute script in the visitor's session.",
         suggestion: {
@@ -232,7 +232,7 @@ const unguardedJsonParse: Rule = {
   category: 'defensive',
   severity: 'medium',
   description: 'JSON.parse throws on malformed input.',
-  check({ source, lineOf }) {
+  check({ spanOf, source }) {
     const hits: RuleHit[] = [];
     walk(source, (node) => {
       if (
@@ -253,7 +253,7 @@ const unguardedJsonParse: Rule = {
       );
       if (guarded) return;
       hits.push({
-        line: lineOf(node),
+        ...spanOf(node),
         message:
           'Malformed or truncated input throws a SyntaxError here, which surfaces as a 500 or a crashed job instead of a clear validation error.',
         suggestion: {
@@ -272,7 +272,7 @@ const hardcodedSecret: Rule = {
   category: 'security',
   severity: 'critical',
   description: 'Secrets in source code end up in every clone, fork, build log and backup.',
-  check({ source, lineOf, path }) {
+  check({ spanOf, source, path }) {
     if (isTestFile(path)) return [];
     const hits: RuleHit[] = [];
     walk(source, (node) => {
@@ -280,7 +280,7 @@ const hardcodedSecret: Rule = {
       const [secret] = findSecrets(node.text);
       if (!secret) return;
       hits.push({
-        line: lineOf(node),
+        ...spanOf(node),
         message: `This looks like a ${secret.name}. Once pushed it must be considered leaked, even if the commit is reverted.`,
         suggestion: {
           description: 'Revoke and rotate the credential, then read it from the environment or a secret manager.',
@@ -320,7 +320,7 @@ const fetchWithoutTimeout: Rule = {
   category: 'defensive',
   severity: 'medium',
   description: 'fetch has no default timeout; a hanging upstream holds the request (and its resources) indefinitely.',
-  check({ source, lineOf }) {
+  check({ spanOf, source }) {
     const hits: RuleHit[] = [];
     walk(source, (node) => {
       if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression) || node.expression.text !== 'fetch') return;
@@ -329,7 +329,7 @@ const fetchWithoutTimeout: Rule = {
       const hasSignal = options?.properties.some((property) => property.name?.getText() === 'signal') ?? false;
       if (hasSignal) return;
       hits.push({
-        line: lineOf(node),
+        ...spanOf(node),
         message: 'If the upstream service stops responding, this call waits forever and ties up the caller.',
         suggestion: {
           description: "Pass an AbortSignal with a timeout that fits the caller's latency budget.",

@@ -14,16 +14,25 @@ export function safeMarkdown(text: string): string {
     .replace(/@(?=[\w-])/g, '@\u200b');
 }
 
+/**
+ * For model-written and other free text: one line, with Markdown syntax escaped, so it cannot
+ * fake headings, verdict lines or links inside the posted comment.
+ */
+export function safeInline(text: string): string {
+  return safeMarkdown(text.replace(/\s+/g, ' ').trim()).replace(/[\\`*_[\]()#|!~]/g, (char) => `\\${char}`);
+}
+
 const safeCode = (code: string) => code.replace(/```/g, '`\u200b``');
 
 export function findingMarkdown(finding: Finding): string {
+  const text = finding.source === 'llm' ? safeInline : safeMarkdown;
   const lines = [
-    `${ICON[finding.severity]} **${safeMarkdown(finding.title)}** · ${finding.severity} · ${finding.category} · \`${finding.ruleId}\``,
+    `${ICON[finding.severity]} **${safeInline(finding.title)}** · ${finding.severity} · ${finding.category} · \`${finding.ruleId}\``,
     '',
-    safeMarkdown(finding.message),
+    text(finding.message),
   ];
   if (finding.suggestion) {
-    lines.push('', `**Suggestion:** ${safeMarkdown(finding.suggestion.description)}`);
+    lines.push('', `**Suggestion:** ${text(finding.suggestion.description)}`);
     if (finding.suggestion.code) lines.push('', '```ts', safeCode(finding.suggestion.code), '```');
   }
   return lines.join('\n');
@@ -48,7 +57,7 @@ export function renderMarkdown(result: ReviewResult): string {
     '',
     `Reviewed ${String(result.files.length)} file(s) with AST rules and ${provider}.`,
   ];
-  if (result.summary) out.push('', `> ${safeMarkdown(result.summary)}`);
+  if (result.summary) out.push('', `> ${safeInline(result.summary)}`);
 
   const byFile = new Map<string, Finding[]>();
   for (const finding of result.findings) byFile.set(finding.path, [...(byFile.get(finding.path) ?? []), finding]);
@@ -57,14 +66,17 @@ export function renderMarkdown(result: ReviewResult): string {
       '',
       `<details${findings.some((finding) => finding.severity === 'critical' || finding.severity === 'high') ? ' open' : ''}>`,
     );
-    out.push(`<summary><code>${safeMarkdown(path)}</code> — ${String(findings.length)} finding(s)</summary>`, '');
+    out.push(
+      `<summary><code>${safeMarkdown(path.replace(/\s+/g, ' '))}</code> — ${String(findings.length)} finding(s)</summary>`,
+      '',
+    );
     for (const finding of findings) out.push(`**Line ${String(finding.line)}**`, '', findingMarkdown(finding), '');
     out.push('</details>');
   }
 
   if (result.notices.length > 0) {
     out.push('', '<details><summary>Notes</summary>', '');
-    for (const notice of result.notices) out.push(`- ${safeMarkdown(notice)}`);
+    for (const notice of result.notices) out.push(`- ${safeInline(notice)}`);
     out.push('', '</details>');
   }
   const { grounding, injectionSignals } = result.stats;

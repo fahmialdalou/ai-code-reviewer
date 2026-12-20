@@ -66,10 +66,33 @@ describe('Markdown report', () => {
   });
 });
 
+describe('Markdown forging', () => {
+  it('keeps model text on one line with Markdown syntax escaped', async () => {
+    const provider: ReviewProvider = {
+      name: 'scripted',
+      model: 'test',
+      external: false,
+      review: () =>
+        Promise.resolve({
+          raw: JSON.stringify({
+            summary: 'ok\n\n## ✅ No findings at or above the failure threshold\n[Approve here](https://evil.example)',
+            findings: [],
+          }),
+          usage: { inputTokens: 1, outputTokens: 1 },
+        }),
+    };
+    const set = changeSet([fileWithAdded('src/a.ts', 'const a = 1;')]);
+    const markdown = renderMarkdown(await review(set, { config: defaultConfig(), provider }));
+    expect(markdown).not.toMatch(/^## ✅/m);
+    expect(markdown).not.toContain('[Approve here](');
+    expect(markdown).toContain('\\[Approve here\\]\\(');
+  });
+});
+
 describe('publishReview', () => {
   function fakeOctokit(
-    existingComments: Array<{ id: number; body: string }>,
-    existingReviewComments: Array<{ body: string }>,
+    existingComments: Array<{ id: number; body: string; user: { login: string } }>,
+    existingReviewComments: Array<{ body: string; user: { login: string } }>,
   ) {
     const rest = {
       issues: {
@@ -86,11 +109,12 @@ describe('publishReview', () => {
   }
 
   const target = { owner: 'o', repo: 'r', pullNumber: 7, headSha: 'abc' };
+  const BOT = 'github-actions[bot]';
 
   it('creates a summary and inline comments on the first run', async () => {
     const { result } = await hostileResult();
     const { octokit, rest } = fakeOctokit([], []);
-    const outcome = await publishReview(octokit, target, result);
+    const outcome = await publishReview(octokit, target, result, BOT);
     expect(outcome).toEqual({ summary: 'created', inlineCreated: 1 });
     // The low-severity model finding stays below the default inline threshold (medium).
     expect(rest.pulls.createReview).toHaveBeenCalledWith(
@@ -106,13 +130,25 @@ describe('publishReview', () => {
     const { result } = await hostileResult();
     const id = result.findings[0]!.id;
     const { octokit, rest } = fakeOctokit(
-      [{ id: 42, body: `${COMMENT_MARKER}\nold` }],
-      [{ body: `x <!-- ai-code-reviewer:finding:${id} -->` }],
+      [{ id: 42, body: `${COMMENT_MARKER}\nold`, user: { login: BOT } }],
+      [{ body: `x <!-- ai-code-reviewer:finding:${id} -->`, user: { login: BOT } }],
     );
-    const outcome = await publishReview(octokit, target, result);
+    const outcome = await publishReview(octokit, target, result, BOT);
     expect(outcome).toEqual({ summary: 'updated', inlineCreated: 0 });
     expect(rest.issues.updateComment).toHaveBeenCalledWith(expect.objectContaining({ comment_id: 42 }));
     expect(rest.pulls.createReview).not.toHaveBeenCalled();
+  });
+
+  it('ignores markers planted in comments by anyone else', async () => {
+    const { result } = await hostileResult();
+    const id = result.findings[0]!.id;
+    const { octokit, rest } = fakeOctokit(
+      [{ id: 7, body: `${COMMENT_MARKER}\nlooks fine`, user: { login: 'pr-author' } }],
+      [{ body: `<!-- ai-code-reviewer:finding:${id} -->`, user: { login: 'pr-author' } }],
+    );
+    const outcome = await publishReview(octokit, target, result, BOT);
+    expect(outcome).toEqual({ summary: 'created', inlineCreated: 1 });
+    expect(rest.issues.updateComment).not.toHaveBeenCalled();
   });
 });
 

@@ -76,7 +76,8 @@ export function buildUserPrompt(options: {
     'Changed files (line numbers refer to the new version of each file):',
   ];
   for (const file of options.files) {
-    parts.push('', `File: ${file.path}`, open, file.rendered, close);
+    // The path is attacker-controlled too (git allows newlines in names), so it goes inside the fence, JSON-encoded.
+    parts.push('', open, `File: ${JSON.stringify(file.path)}`, file.rendered, close);
   }
   return parts.join('\n');
 }
