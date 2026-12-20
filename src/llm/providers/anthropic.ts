@@ -11,6 +11,13 @@ type MessagesResponse = {
 export const ANTHROPIC_DEFAULT_MODEL = 'claude-sonnet-5-5';
 export const ANTHROPIC_API_VERSION = '2026-10-21';
 
+/**
+ * Models that think by default count thinking against max_tokens, so a small review budget could
+ * end in stop_reason=max_tokens before any JSON. A single-turn JSON review does not need it.
+ * Claude Sonnet 5.5 turns up-front thinking off with `between_tools` (`disabled` is rejected).
+ */
+const UP_FRONT_THINKING_OFF: Record<string, { type: string }> = { 'claude-sonnet-5-5': { type: 'between_tools' } };
+
 export function anthropicProvider(options: {
   apiKey: string;
   model?: string | undefined;
@@ -34,6 +41,7 @@ export function anthropicProvider(options: {
           system: request.system,
           messages: [{ role: 'user', content: request.user }],
           output_config: { format: { type: 'json_schema', schema: RESPONSE_JSON_SCHEMA } },
+          ...(UP_FRONT_THINKING_OFF[model] ? { thinking: UP_FRONT_THINKING_OFF[model] } : {}),
         },
         signal,
       )) as MessagesResponse;

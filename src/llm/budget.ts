@@ -2,10 +2,11 @@ import type { Config } from '../core/config.js';
 import type { PromptFile } from './types.js';
 
 /**
- * Rough token estimate (about four characters per token for code and English). Good enough for
- * budgeting; actual usage reported by the provider is what the report shows.
+ * Rough token estimate. Code tokenises denser than prose (symbols, short identifiers), so three
+ * characters per token errs towards over-counting. Actual usage reported by the provider is
+ * shown separately; this number only decides what is sent.
  */
-export const estimateTokens = (text: string): number => Math.ceil(text.length / 4);
+export const estimateTokens = (text: string): number => Math.ceil(text.length / 3);
 
 const RISKY_PATH =
   /(auth|login|session|token|secret|crypt|payment|billing|checkout|order|webhook|sql|db|database|migration|permission|admin|security|api)/i;
@@ -40,11 +41,12 @@ export function planBudget(
       skipped.push({ path: file.path, reason: `diff too large for one request (~${String(tokens)} tokens)` });
       continue;
     }
-    if (total + tokens > budget.maxTotalInputTokens) {
+    const needsNewChunk = !current || current.estimatedInputTokens + tokens > budget.maxInputTokensPerRequest;
+    if (total + tokens + (needsNewChunk ? overheadTokens : 0) > budget.maxTotalInputTokens) {
       skipped.push({ path: file.path, reason: 'total token budget reached' });
       continue;
     }
-    if (!current || current.estimatedInputTokens + tokens > budget.maxInputTokensPerRequest) {
+    if (needsNewChunk || !current) {
       if (chunks.length >= budget.maxRequests) {
         skipped.push({ path: file.path, reason: 'request budget reached' });
         continue;

@@ -58,6 +58,20 @@ describe('anthropic provider', () => {
     expect(result).toEqual({ raw: '{"summary":"ok","findings":[]}', usage: { inputTokens: 12, outputTokens: 5 } });
   });
 
+  it('turns up-front thinking off for the default model so thinking cannot use up max_tokens', async () => {
+    const ok = { body: { stop_reason: 'end_turn', content: [{ type: 'text', text: '{"summary":"","findings":[]}' }] } };
+    const first = fakeFetch(ok);
+    await anthropicProvider({ apiKey: 'k', fetchImpl: first.fetchImpl }).review(request, signal);
+    expect(body(first.calls[0]!)['thinking']).toEqual({ type: 'between_tools' });
+
+    const other = fakeFetch(ok);
+    await anthropicProvider({ apiKey: 'k', model: 'claude-opus-5-5', fetchImpl: other.fetchImpl }).review(
+      request,
+      signal,
+    );
+    expect(body(other.calls[0]!)['thinking']).toBeUndefined();
+  });
+
   it('refuses output that did not finish normally', async () => {
     const { fetchImpl } = fakeFetch({
       body: { stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"summ' }] },

@@ -45,7 +45,22 @@ describe('planBudget', () => {
       { ...budget, pricing: { inputPerMillionTokens: 3, outputPerMillionTokens: 15 } },
       100,
     );
-    expect(priced.estimatedMaxCostUsd).toBeCloseTo((240 * 3 + 4_000 * 15) / 1_000_000, 8);
+    expect(priced.estimatedInputTokens).toBe(100 + Math.ceil(400 / 3) + 40);
+    expect(priced.estimatedMaxCostUsd).toBeCloseTo((priced.estimatedInputTokens * 3 + 4_000 * 15) / 1_000_000, 8);
+  });
+
+  it('counts per-request overhead against the total budget', () => {
+    const tight = { ...budget, maxInputTokensPerRequest: 1_000, maxTotalInputTokens: 1_000, maxRequests: 5 };
+    const plan = planBudget(
+      [
+        { file: file('a.ts', 1_500), score: 2 },
+        { file: file('b.ts', 1_500), score: 1 },
+      ],
+      tight,
+      300,
+    );
+    expect(plan.estimatedInputTokens).toBeLessThanOrEqual(1_000);
+    expect(plan.skipped.map((entry) => entry.path)).toEqual(['b.ts']);
   });
 });
 

@@ -59,6 +59,10 @@ export const configSchema = z
         maxCostUsd: z.number().nonnegative().optional(),
         pricing: pricing.optional(),
       })
+      .refine((budget) => budget.maxCostUsd === undefined || budget.pricing !== undefined, {
+        error: 'maxCostUsd needs pricing, otherwise the cost cannot be estimated',
+        path: ['pricing'],
+      })
       .default({
         maxInputTokensPerRequest: 24_000,
         maxOutputTokensPerRequest: 4_000,
