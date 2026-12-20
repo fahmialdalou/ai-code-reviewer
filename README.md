@@ -96,8 +96,10 @@ jobs:
   review:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: fahmialdalou/ai-code-reviewer@v0.1.0
+      - uses: actions/checkout@<commit-sha> # v7
+        with:
+          persist-credentials: false
+      - uses: fahmialdalou/ai-code-reviewer@<commit-sha> # v0.1.0
         with:
           publish: true
           provider: anthropic
