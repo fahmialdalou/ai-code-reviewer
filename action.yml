@@ -1,0 +1,44 @@
+name: ai-code-reviewer
+description: Review pull requests with AST rules and grounded, injection-resistant model analysis. Offline by default.
+author: Fahmi Aldalou
+branding:
+  icon: check-square
+  color: blue
+inputs:
+  github-token:
+    description: Token used to read the pull request (and comment when publish is true).
+    required: true
+    default: ${{ github.token }}
+  provider:
+    description: none, mock, anthropic, openai or gemini. Overrides the config file.
+    required: false
+  config:
+    description: Path to a config file in the workspace. When empty, .ai-review.yml is read from the pull request's base commit, so a pull request cannot change its own rules.
+    required: false
+  fail-on:
+    description: Severity that fails the check (critical, high, medium, low, info, never).
+    required: false
+  publish:
+    description: Post a summary comment and inline comments. Requires pull-requests write permission.
+    required: false
+    default: 'false'
+  inline-min-severity:
+    description: Minimum severity for inline comments when publishing.
+    required: false
+    default: medium
+  max-inline-comments:
+    description: Upper bound on inline comments per run.
+    required: false
+    default: '25'
+  output-dir:
+    description: Directory for the HTML, Markdown and JSON reports.
+    required: false
+    default: ai-review-output
+outputs:
+  verdict:
+    description: pass or fail
+  findings:
+    description: Number of findings
+runs:
+  using: node24
+  main: dist/action.js
