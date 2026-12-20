@@ -1,8 +1,10 @@
+import { writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
+import { thirdPartyNotices } from './third-party-notices.js';
 
 // GitHub runs actions from the repository without installing dependencies, so the action is
 // bundled into one file. TypeScript is bundled too because the AST rules parse code at runtime.
-await build({
+const result = await build({
   entryPoints: ['src/action.ts'],
   outfile: 'dist/action.js',
   bundle: true,
@@ -11,7 +13,8 @@ await build({
   format: 'esm',
   minify: true,
   sourcemap: false,
-  legalComments: 'external',
+  legalComments: 'none',
+  metafile: true,
   // The bundled TypeScript compiler is CommonJS and expects require, __filename and __dirname.
   banner: {
     js: [
@@ -24,3 +27,5 @@ await build({
     ].join('\n'),
   },
 });
+
+await writeFile('dist/THIRD_PARTY_NOTICES.txt', await thirdPartyNotices(result.metafile));
