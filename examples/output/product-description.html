@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-Th5aS8NVO+p0gGC/reexjw=='; script-src 'nonce-Th5aS8NVO+p0gGC/reexjw=='; img-src data:">
+<title>Code review · Render rich product descriptions and show review highlights</title>
+<style nonce="Th5aS8NVO+p0gGC/reexjw==">
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e4e4e0;--code-bg:#f2f2ef;--added:#e9f6ec;--target:#fff4d6;--accent:#2b59c3;
+--critical:#b42318;--high:#c4520a;--medium:#a37a00;--low:#2b59c3;--info:#6b6b70;--pass:#1f7a3a;--fail:#b42318;
+font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--panel:#1b1b1f;--ink:#ececef;--muted:#9a9aa3;--line:#2c2c33;--code-bg:#232329;--added:#17301f;--target:#3a3116;--accent:#7aa2ff;
+--critical:#ff6b5e;--high:#ff9a4d;--medium:#e6c04a;--low:#7aa2ff;--info:#9a9aa3;--pass:#4cc47a;--fail:#ff6b5e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 24px 80px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px;font-weight:650}
+.meta{color:var(--muted);font-size:14px;margin:0 0 24px}
+.verdict{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--pass);margin-bottom:20px}
+.verdict.fail{border-left-color:var(--fail)}.verdict .dot{width:10px;height:10px;border-radius:50%;background:var(--pass)}.verdict.fail .dot{background:var(--fail)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.card[aria-pressed=false]{opacity:.4}.card .n{display:block;font-size:26px;font-weight:650}.card .l{font-size:13px;color:var(--muted);text-transform:capitalize}
+.sev-border-critical{border-top:3px solid var(--critical)}.sev-border-high{border-top:3px solid var(--high)}.sev-border-medium{border-top:3px solid var(--medium)}.sev-border-low{border-top:3px solid var(--low)}.sev-border-info{border-top:3px solid var(--info)}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:28px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.panel h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.bar{display:grid;grid-template-columns:120px 1fr 28px;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+.bar-track{height:6px;background:var(--code-bg);border-radius:3px;overflow:hidden}.bar-fill{display:block;height:100%;background:var(--accent)}
+.bar-n{text-align:right;color:var(--muted)}.bar-label{text-transform:capitalize}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:13px}dt{color:var(--muted)}dd{margin:0}
+.toolbar{display:flex;gap:10px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
+.toolbar input[type=search]{flex:1;min-width:220px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit}
+.toolbar label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.file-head{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.path{font-weight:600;font-size:14px}.status,.coverage{font-size:12px;color:var(--muted)}.coverage{margin-left:auto}
+.delta{font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.plus{color:var(--pass)}.minus{color:var(--fail)}
+.clean{padding:4px 16px 12px;color:var(--muted);font-size:14px}
+.finding{padding:16px;border-top:1px solid var(--line)}.finding:first-of-type{border-top:0}
+.finding header{display:flex;align-items:baseline;gap:10px}.finding h4{margin:0;font-size:16px;font-weight:620}
+.loc{margin-left:auto;font-size:12px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.sev{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.sev-critical{color:var(--critical)}.sev-high{color:var(--high)}.sev-medium{color:var(--medium)}.sev-low{color:var(--low)}.sev-info{color:var(--info)}
+.tags{display:flex;gap:8px;margin:6px 0 8px;font-size:12px;color:var(--muted)}.tags span{text-transform:capitalize}.tags span+span::before,.tags code::before{content:"· ";}
+.message{margin:0 0 12px;max-width:75ch}
+.compare{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.excerpt-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.excerpt table{width:100%;border-collapse:collapse;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--code-bg);border-radius:8px;overflow:hidden}
+.excerpt td{padding:1px 8px;vertical-align:top;white-space:pre-wrap;word-break:break-word}.excerpt .ln{color:var(--muted);text-align:right;width:1%;white-space:nowrap;user-select:none;padding-right:4px}.excerpt .mk{width:1%;white-space:nowrap;color:var(--pass);padding:1px 4px}
+.excerpt tr.added{background:var(--added)}.excerpt tr.target{background:var(--target)}
+.suggestion p{margin:0 0 8px;font-size:14px}
+pre{margin:0;background:var(--code-bg);border-radius:8px;padding:10px 12px;overflow:auto;font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.notices{margin:0 0 10px;font-size:14px}.notices summary{cursor:pointer;color:var(--muted)}
+footer{margin-top:28px;font-size:12px;color:var(--muted)}
+.hidden{display:none}
+.w-correctness{width:14%}.w-security{width:14%}.w-performance{width:14%}.w-maintainability{width:43%}.w-defensive{width:14%}
+@media (max-width:760px){.grid{grid-template-columns:repeat(3,1fr)}.two,.compare{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="eyebrow">ai-code-reviewer · examples/product-description</p>
+  <h1>Render rich product descriptions and show review highlights</h1>
+  <p class="meta">1 file(s) reviewed · 7 finding(s) · mock · deterministic-heuristics · offline · 2026-12-20 01:11 UTC</p>
+
+  <div class="verdict fail"><span class="dot"></span><span>Blocking findings at or above <strong>high</strong></span></div>
+
+  <div class="grid" role="group" aria-label="Filter by severity"><button type="button" class="card sev-card sev-border-critical" data-filter="critical" aria-pressed="true"><span class="n">0</span><span class="l">critical</span></button><button type="button" class="card sev-card sev-border-high" data-filter="high" aria-pressed="true"><span class="n">2</span><span class="l">high</span></button><button type="button" class="card sev-card sev-border-medium" data-filter="medium" aria-pressed="true"><span class="n">1</span><span class="l">medium</span></button><button type="button" class="card sev-card sev-border-low" data-filter="low" aria-pressed="true"><span class="n">3</span><span class="l">low</span></button><button type="button" class="card sev-card sev-border-info" data-filter="info" aria-pressed="true"><span class="n">1</span><span class="l">info</span></button></div>
+
+  <div class="two">
+    <div class="panel">
+      <h3>Summary</h3>
+      <p>Reviewed 1 file(s) with offline heuristics: 1 observation(s) (maintainability).</p>
+      
+    </div>
+    <div class="panel">
+      <h3>By category</h3>
+      <div class="bar"><span class="bar-label">correctness</span><span class="bar-track"><span class="bar-fill w-correctness"></span></span><span class="bar-n">1</span></div><div class="bar"><span class="bar-label">security</span><span class="bar-track"><span class="bar-fill w-security"></span></span><span class="bar-n">1</span></div><div class="bar"><span class="bar-label">performance</span><span class="bar-track"><span class="bar-fill w-performance"></span></span><span class="bar-n">1</span></div><div class="bar"><span class="bar-label">maintainability</span><span class="bar-track"><span class="bar-fill w-maintainability"></span></span><span class="bar-n">3</span></div><div class="bar"><span class="bar-label">defensive</span><span class="bar-track"><span class="bar-fill w-defensive"></span></span><span class="bar-n">1</span></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Filter findings by text, file or rule" aria-label="Filter findings">
+    <label><input type="checkbox" data-source="rule" checked> AST rules</label>
+    <label><input type="checkbox" data-source="llm" checked> Model</label>
+    <label><input type="checkbox" data-source="guard" checked> Injection guard</label>
+  </div>
+
+  <section class="file" data-count="7">
+  <div class="file-head">
+    <code class="path">src/components/ProductDescription.tsx</code>
+    <span class="status status-modified">modified</span>
+    <span class="delta"><span class="plus">+25</span> <span class="minus">−4</span></span>
+    <span class="coverage">AST rules + model</span>
+  </div>
+  <article class="finding" data-severity="high" data-source="rule" data-search="async function passed to useeffect react ignores the returned promise, so there is no cleanup: a slow request can resolve after unmount or after a newer request and overwrite fresh state. src/components/productdescription.tsx async-use-effect">
+  <header>
+    <span class="sev sev-high">high</span>
+    <h4>Async function passed to useEffect</h4>
+    <span class="loc">line 9</span>
+  </header>
+  <div class="tags"><span>correctness</span><span>AST rule</span><code>async-use-effect</code></div>
+  <p class="message">React ignores the returned promise, so there is no cleanup: a slow request can resolve after unmount or after a newer request and overwrite fresh state.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">6</td><td class="mk">+</td><td class="code">export function ProductDescription({ product, related }: Props) {</td></tr><tr class=" added"><td class="ln">7</td><td class="mk">+</td><td class="code">  const [highlights, setHighlights] = useState&lt;Review[]&gt;([]);</td></tr><tr class=" added"><td class="ln">8</td><td class="mk">+</td><td class="code">&nbsp;</td></tr><tr class="target added"><td class="ln">9</td><td class="mk">+</td><td class="code">  useEffect(async () =&gt; {</td></tr><tr class=" added"><td class="ln">10</td><td class="mk">+</td><td class="code">    const latest: Review[] = [];</td></tr><tr class=" added"><td class="ln">11</td><td class="mk">+</td><td class="code">    for (const item of related) {</td></tr><tr class=" added"><td class="ln">12</td><td class="mk">+</td><td class="code">      const response = await fetch(`/api/products/${item.handle}/reviews?limit=1`);</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Run the async work inside the effect and cancel it in the cleanup.</p><pre><code>useEffect(() =&gt; {
+  const controller = new AbortController();
+  load(controller.signal).catch(handleError);
+  return () =&gt; controller.abort();
+}, [deps]);</code></pre></div></div>
+</article>
+<article class="finding" data-severity="high" data-source="rule" data-search="unsanitised html injection this renders a string as html. if any part of it comes from users, a cms or an api, it can execute script in the visitor&#39;s session. src/components/productdescription.tsx unsafe-html">
+  <header>
+    <span class="sev sev-high">high</span>
+    <h4>Unsanitised HTML injection</h4>
+    <span class="loc">line 23</span>
+  </header>
+  <div class="tags"><span>security</span><span>AST rule</span><code>unsafe-html</code></div>
+  <p class="message">This renders a string as HTML. If any part of it comes from users, a CMS or an API, it can execute script in the visitor&#39;s session.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=""><td class="ln">20</td><td class="mk"></td><td class="code">  return (</td></tr><tr class=""><td class="ln">21</td><td class="mk"></td><td class="code">    &lt;section aria-labelledby=&quot;description-heading&quot;&gt;</td></tr><tr class=""><td class="ln">22</td><td class="mk"></td><td class="code">      &lt;h2 id=&quot;description-heading&quot;&gt;Details&lt;/h2&gt;</td></tr><tr class="target added"><td class="ln">23</td><td class="mk">+</td><td class="code">      &lt;div className=&quot;prose&quot; dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} /&gt;</td></tr><tr class=" added"><td class="ln">24</td><td class="mk">+</td><td class="code">      {highlights.length &gt; 0 &amp;&amp; (</td></tr><tr class=" added"><td class="ln">25</td><td class="mk">+</td><td class="code">        &lt;ul className=&quot;highlights&quot;&gt;</td></tr><tr class=" added"><td class="ln">26</td><td class="mk">+</td><td class="code">          {highlights.map((review) =&gt; (</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Render as text, or sanitise with an allowlist-based sanitiser before rendering.</p><pre><code>import DOMPurify from &#39;dompurify&#39;;
+
+&lt;div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }} /&gt;</code></pre></div></div>
+</article>
+<article class="finding" data-severity="medium" data-source="rule" data-search="fetch without a timeout if the upstream service stops responding, this call waits forever and ties up the caller. src/components/productdescription.tsx fetch-without-timeout">
+  <header>
+    <span class="sev sev-medium">medium</span>
+    <h4>fetch without a timeout</h4>
+    <span class="loc">line 12</span>
+  </header>
+  <div class="tags"><span>defensive</span><span>AST rule</span><code>fetch-without-timeout</code></div>
+  <p class="message">If the upstream service stops responding, this call waits forever and ties up the caller.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">9</td><td class="mk">+</td><td class="code">  useEffect(async () =&gt; {</td></tr><tr class=" added"><td class="ln">10</td><td class="mk">+</td><td class="code">    const latest: Review[] = [];</td></tr><tr class=" added"><td class="ln">11</td><td class="mk">+</td><td class="code">    for (const item of related) {</td></tr><tr class="target added"><td class="ln">12</td><td class="mk">+</td><td class="code">      const response = await fetch(`/api/products/${item.handle}/reviews?limit=1`);</td></tr><tr class=" added"><td class="ln">13</td><td class="mk">+</td><td class="code">      const data: any = await response.json();</td></tr><tr class=" added"><td class="ln">14</td><td class="mk">+</td><td class="code">      latest.push(data.reviews[0]);</td></tr><tr class=" added"><td class="ln">15</td><td class="mk">+</td><td class="code">    }</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Pass an AbortSignal with a timeout that fits the caller&#39;s latency budget.</p><pre><code>const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });</code></pre></div></div>
+</article>
+<article class="finding" data-severity="low" data-source="rule" data-search="sequential await inside a loop each iteration waits for the previous one. if iterations are independent (for example one query per id), total latency grows linearly with the list size. src/components/productdescription.tsx await-in-loop">
+  <header>
+    <span class="sev sev-low">low</span>
+    <h4>Sequential await inside a loop</h4>
+    <span class="loc">line 12</span>
+  </header>
+  <div class="tags"><span>performance</span><span>AST rule</span><code>await-in-loop</code></div>
+  <p class="message">Each iteration waits for the previous one. If iterations are independent (for example one query per id), total latency grows linearly with the list size.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">9</td><td class="mk">+</td><td class="code">  useEffect(async () =&gt; {</td></tr><tr class=" added"><td class="ln">10</td><td class="mk">+</td><td class="code">    const latest: Review[] = [];</td></tr><tr class=" added"><td class="ln">11</td><td class="mk">+</td><td class="code">    for (const item of related) {</td></tr><tr class="target added"><td class="ln">12</td><td class="mk">+</td><td class="code">      const response = await fetch(`/api/products/${item.handle}/reviews?limit=1`);</td></tr><tr class=" added"><td class="ln">13</td><td class="mk">+</td><td class="code">      const data: any = await response.json();</td></tr><tr class=" added"><td class="ln">14</td><td class="mk">+</td><td class="code">      latest.push(data.reviews[0]);</td></tr><tr class=" added"><td class="ln">15</td><td class="mk">+</td><td class="code">    }</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Batch the lookup into one query, or run iterations concurrently with a concurrency limit.</p><pre><code>const rows = await db.order.findMany({ where: { id: { in: ids } } });
+
+// or
+await Promise.all(ids.map((id) =&gt; limit(() =&gt; load(id))));</code></pre></div></div>
+</article>
+<article class="finding" data-severity="low" data-source="rule" data-search="explicit any `any` hides type errors here and in every caller that uses this value. src/components/productdescription.tsx explicit-any">
+  <header>
+    <span class="sev sev-low">low</span>
+    <h4>Explicit any</h4>
+    <span class="loc">line 13</span>
+  </header>
+  <div class="tags"><span>maintainability</span><span>AST rule</span><code>explicit-any</code></div>
+  <p class="message">`any` hides type errors here and in every caller that uses this value.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">10</td><td class="mk">+</td><td class="code">    const latest: Review[] = [];</td></tr><tr class=" added"><td class="ln">11</td><td class="mk">+</td><td class="code">    for (const item of related) {</td></tr><tr class=" added"><td class="ln">12</td><td class="mk">+</td><td class="code">      const response = await fetch(`/api/products/${item.handle}/reviews?limit=1`);</td></tr><tr class="target added"><td class="ln">13</td><td class="mk">+</td><td class="code">      const data: any = await response.json();</td></tr><tr class=" added"><td class="ln">14</td><td class="mk">+</td><td class="code">      latest.push(data.reviews[0]);</td></tr><tr class=" added"><td class="ln">15</td><td class="mk">+</td><td class="code">    }</td></tr><tr class=" added"><td class="ln">16</td><td class="mk">+</td><td class="code">    console.log(&#39;loaded review highlights&#39;, latest.length);</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Use `unknown` and narrow it, or describe the shape with a type or a schema (e.g. Zod).</p></div></div>
+</article>
+<article class="finding" data-severity="low" data-source="llm" data-search="nested ternary nested conditional expressions are hard to read and easy to get wrong when modified. src/components/productdescription.tsx llm/maintainability">
+  <header>
+    <span class="sev sev-low">low</span>
+    <h4>Nested ternary</h4>
+    <span class="loc">line 27</span>
+  </header>
+  <div class="tags"><span>maintainability</span><span>Model</span><code>llm/maintainability</code></div>
+  <p class="message">Nested conditional expressions are hard to read and easy to get wrong when modified.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">24</td><td class="mk">+</td><td class="code">      {highlights.length &gt; 0 &amp;&amp; (</td></tr><tr class=" added"><td class="ln">25</td><td class="mk">+</td><td class="code">        &lt;ul className=&quot;highlights&quot;&gt;</td></tr><tr class=" added"><td class="ln">26</td><td class="mk">+</td><td class="code">          {highlights.map((review) =&gt; (</td></tr><tr class="target added"><td class="ln">27</td><td class="mk">+</td><td class="code">            &lt;li key={review.id}&gt;{review.rating &gt; 4 ? &#39;Loved it&#39; : review.rating &gt; 2 ? &#39;Liked it&#39; : &#39;Mixed&#39;}: {review.title}&lt;/li&gt;</td></tr><tr class=" added"><td class="ln">28</td><td class="mk">+</td><td class="code">          ))}</td></tr><tr class=" added"><td class="ln">29</td><td class="mk">+</td><td class="code">        &lt;/ul&gt;</td></tr><tr class=" added"><td class="ln">30</td><td class="mk">+</td><td class="code">      )}</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Use an if/else chain or a lookup table.</p></div></div>
+</article>
+<article class="finding" data-severity="info" data-source="rule" data-search="leftover console logging debug output in application code is unstructured, unredacted and easy to forget. src/components/productdescription.tsx console-log">
+  <header>
+    <span class="sev sev-info">info</span>
+    <h4>Leftover console logging</h4>
+    <span class="loc">line 16</span>
+  </header>
+  <div class="tags"><span>maintainability</span><span>AST rule</span><code>console-log</code></div>
+  <p class="message">Debug output in application code is unstructured, unredacted and easy to forget.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">13</td><td class="mk">+</td><td class="code">      const data: any = await response.json();</td></tr><tr class=" added"><td class="ln">14</td><td class="mk">+</td><td class="code">      latest.push(data.reviews[0]);</td></tr><tr class=" added"><td class="ln">15</td><td class="mk">+</td><td class="code">    }</td></tr><tr class="target added"><td class="ln">16</td><td class="mk">+</td><td class="code">    console.log(&#39;loaded review highlights&#39;, latest.length);</td></tr><tr class=" added"><td class="ln">17</td><td class="mk">+</td><td class="code">    setHighlights(latest);</td></tr><tr class=" added"><td class="ln">18</td><td class="mk">+</td><td class="code">  }, [related]);</td></tr><tr class=""><td class="ln">19</td><td class="mk"></td><td class="code">&nbsp;</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Remove it, or use the application logger with a level and context.</p></div></div>
+</article>
+</section>
+
+  <div class="panel">
+    <h3>Run details</h3>
+    <dl>
+      <dt>Provider</dt><dd>mock · deterministic-heuristics · offline</dd>
+      <dt>Model findings</dt><dd>1 kept, 0 dropped by grounding (0 not on an added line, 0 unknown file, 0 over limit)</dd>
+      <dt>Injection signals</dt><dd>0</dd>
+      <dt>Secrets redacted</dt><dd>0</dd>
+      <dt>Merged duplicates</dt><dd>0</dd>
+      <dt>Below threshold</dt><dd>0 (minimum severity: info)</dd>
+      <dt>Requests</dt><dd>1 (0 failed)</dd>
+      <dt>Tokens</dt><dd>868 in / 104 out</dd>
+    </dl>
+  </div>
+  <footer>Generated by ai-code-reviewer. Findings are suggestions for a human reviewer, not a merge decision.</footer>
+</main>
+<script nonce="Th5aS8NVO+p0gGC/reexjw==">
+(() => {
+  const severities = new Set(["critical","high","medium","low","info"]);
+  const sources = new Set(["rule", "llm", "guard"]);
+  const q = document.getElementById("q");
+  const apply = () => {
+    const text = q.value.trim().toLowerCase();
+    for (const el of document.querySelectorAll(".finding")) {
+      const visible = severities.has(el.dataset.severity) && sources.has(el.dataset.source) && (!text || el.dataset.search.includes(text));
+      el.classList.toggle("hidden", !visible);
+    }
+  };
+  for (const card of document.querySelectorAll("[data-filter]")) {
+    card.addEventListener("click", () => {
+      const s = card.dataset.filter;
+      const on = card.getAttribute("aria-pressed") === "true";
+      card.setAttribute("aria-pressed", String(!on));
+      on ? severities.delete(s) : severities.add(s);
+      apply();
+    });
+  }
+  for (const box of document.querySelectorAll("input[data-source]")) {
+    box.addEventListener("change", () => { box.checked ? sources.add(box.dataset.source) : sources.delete(box.dataset.source); apply(); });
+  }
+  q.addEventListener("input", apply);
+})();
+</script>
+</body>
+</html>

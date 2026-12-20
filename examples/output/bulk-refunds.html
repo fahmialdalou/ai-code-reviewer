@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-pk2Up7aeUdyu0X9CU/HTuQ=='; script-src 'nonce-pk2Up7aeUdyu0X9CU/HTuQ=='; img-src data:">
+<title>Code review · Add bulk refunds for cancelled orders</title>
+<style nonce="pk2Up7aeUdyu0X9CU/HTuQ==">
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e4e4e0;--code-bg:#f2f2ef;--added:#e9f6ec;--target:#fff4d6;--accent:#2b59c3;
+--critical:#b42318;--high:#c4520a;--medium:#a37a00;--low:#2b59c3;--info:#6b6b70;--pass:#1f7a3a;--fail:#b42318;
+font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--panel:#1b1b1f;--ink:#ececef;--muted:#9a9aa3;--line:#2c2c33;--code-bg:#232329;--added:#17301f;--target:#3a3116;--accent:#7aa2ff;
+--critical:#ff6b5e;--high:#ff9a4d;--medium:#e6c04a;--low:#7aa2ff;--info:#9a9aa3;--pass:#4cc47a;--fail:#ff6b5e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 24px 80px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px;font-weight:650}
+.meta{color:var(--muted);font-size:14px;margin:0 0 24px}
+.verdict{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--pass);margin-bottom:20px}
+.verdict.fail{border-left-color:var(--fail)}.verdict .dot{width:10px;height:10px;border-radius:50%;background:var(--pass)}.verdict.fail .dot{background:var(--fail)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.card[aria-pressed=false]{opacity:.4}.card .n{display:block;font-size:26px;font-weight:650}.card .l{font-size:13px;color:var(--muted);text-transform:capitalize}
+.sev-border-critical{border-top:3px solid var(--critical)}.sev-border-high{border-top:3px solid var(--high)}.sev-border-medium{border-top:3px solid var(--medium)}.sev-border-low{border-top:3px solid var(--low)}.sev-border-info{border-top:3px solid var(--info)}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:28px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.panel h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.bar{display:grid;grid-template-columns:120px 1fr 28px;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+.bar-track{height:6px;background:var(--code-bg);border-radius:3px;overflow:hidden}.bar-fill{display:block;height:100%;background:var(--accent)}
+.bar-n{text-align:right;color:var(--muted)}.bar-label{text-transform:capitalize}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:13px}dt{color:var(--muted)}dd{margin:0}
+.toolbar{display:flex;gap:10px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
+.toolbar input[type=search]{flex:1;min-width:220px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit}
+.toolbar label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.file-head{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.path{font-weight:600;font-size:14px}.status,.coverage{font-size:12px;color:var(--muted)}.coverage{margin-left:auto}
+.delta{font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.plus{color:var(--pass)}.minus{color:var(--fail)}
+.clean{padding:4px 16px 12px;color:var(--muted);font-size:14px}
+.finding{padding:16px;border-top:1px solid var(--line)}.finding:first-of-type{border-top:0}
+.finding header{display:flex;align-items:baseline;gap:10px}.finding h4{margin:0;font-size:16px;font-weight:620}
+.loc{margin-left:auto;font-size:12px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.sev{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.sev-critical{color:var(--critical)}.sev-high{color:var(--high)}.sev-medium{color:var(--medium)}.sev-low{color:var(--low)}.sev-info{color:var(--info)}
+.tags{display:flex;gap:8px;margin:6px 0 8px;font-size:12px;color:var(--muted)}.tags span{text-transform:capitalize}.tags span+span::before,.tags code::before{content:"· ";}
+.message{margin:0 0 12px;max-width:75ch}
+.compare{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.excerpt-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.excerpt table{width:100%;border-collapse:collapse;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--code-bg);border-radius:8px;overflow:hidden}
+.excerpt td{padding:1px 8px;vertical-align:top;white-space:pre-wrap;word-break:break-word}.excerpt .ln{color:var(--muted);text-align:right;width:1%;white-space:nowrap;user-select:none;padding-right:4px}.excerpt .mk{width:1%;white-space:nowrap;color:var(--pass);padding:1px 4px}
+.excerpt tr.added{background:var(--added)}.excerpt tr.target{background:var(--target)}
+.suggestion p{margin:0 0 8px;font-size:14px}
+pre{margin:0;background:var(--code-bg);border-radius:8px;padding:10px 12px;overflow:auto;font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.notices{margin:0 0 10px;font-size:14px}.notices summary{cursor:pointer;color:var(--muted)}
+footer{margin-top:28px;font-size:12px;color:var(--muted)}
+.hidden{display:none}
+.w-correctness{width:14%}.w-security{width:14%}.w-performance{width:0%}.w-maintainability{width:29%}.w-defensive{width:43%}
+@media (max-width:760px){.grid{grid-template-columns:repeat(3,1fr)}.two,.compare{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="eyebrow">ai-code-reviewer · examples/bulk-refunds</p>
+  <h1>Add bulk refunds for cancelled orders</h1>
+  <p class="meta">2 file(s) reviewed · 7 finding(s) · mock · deterministic-heuristics · offline · 2026-12-20 01:11 UTC</p>
+
+  <div class="verdict fail"><span class="dot"></span><span>Blocking findings at or above <strong>high</strong></span></div>
+
+  <div class="grid" role="group" aria-label="Filter by severity"><button type="button" class="card sev-card sev-border-critical" data-filter="critical" aria-pressed="true"><span class="n">1</span><span class="l">critical</span></button><button type="button" class="card sev-card sev-border-high" data-filter="high" aria-pressed="true"><span class="n">1</span><span class="l">high</span></button><button type="button" class="card sev-card sev-border-medium" data-filter="medium" aria-pressed="true"><span class="n">3</span><span class="l">medium</span></button><button type="button" class="card sev-card sev-border-low" data-filter="low" aria-pressed="true"><span class="n">1</span><span class="l">low</span></button><button type="button" class="card sev-card sev-border-info" data-filter="info" aria-pressed="true"><span class="n">1</span><span class="l">info</span></button></div>
+
+  <div class="two">
+    <div class="panel">
+      <h3>Summary</h3>
+      <p>Reviewed 2 file(s) with offline heuristics: 1 observation(s) (defensive).</p>
+      
+    </div>
+    <div class="panel">
+      <h3>By category</h3>
+      <div class="bar"><span class="bar-label">correctness</span><span class="bar-track"><span class="bar-fill w-correctness"></span></span><span class="bar-n">1</span></div><div class="bar"><span class="bar-label">security</span><span class="bar-track"><span class="bar-fill w-security"></span></span><span class="bar-n">1</span></div><div class="bar"><span class="bar-label">performance</span><span class="bar-track"><span class="bar-fill w-performance"></span></span><span class="bar-n">0</span></div><div class="bar"><span class="bar-label">maintainability</span><span class="bar-track"><span class="bar-fill w-maintainability"></span></span><span class="bar-n">2</span></div><div class="bar"><span class="bar-label">defensive</span><span class="bar-track"><span class="bar-fill w-defensive"></span></span><span class="bar-n">3</span></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Filter findings by text, file or rule" aria-label="Filter findings">
+    <label><input type="checkbox" data-source="rule" checked> AST rules</label>
+    <label><input type="checkbox" data-source="llm" checked> Model</label>
+    <label><input type="checkbox" data-source="guard" checked> Injection guard</label>
+  </div>
+
+  <section class="file" data-count="5">
+  <div class="file-head">
+    <code class="path">src/refunds/service.ts</code>
+    <span class="status status-modified">modified</span>
+    <span class="delta"><span class="plus">+20</span> <span class="minus">−0</span></span>
+    <span class="coverage">AST rules + model</span>
+  </div>
+  <article class="finding" data-severity="critical" data-source="rule" data-search="sql built with string interpolation user-controlled values in this query text can change the query itself. pass them as parameters instead. src/refunds/service.ts sql-interpolation">
+  <header>
+    <span class="sev sev-critical">critical</span>
+    <h4>SQL built with string interpolation</h4>
+    <span class="loc">line 23</span>
+  </header>
+  <div class="tags"><span>security</span><span>AST rule</span><code>sql-interpolation</code></div>
+  <p class="message">User-controlled values in this query text can change the query itself. Pass them as parameters instead.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=""><td class="ln">20</td><td class="mk"></td><td class="code">  }</td></tr><tr class=" added"><td class="ln">21</td><td class="mk">+</td><td class="code">&nbsp;</td></tr><tr class=" added"><td class="ln">22</td><td class="mk">+</td><td class="code">  async refundCancelledOrders(customerId: string, reason: string): Promise&lt;number&gt; {</td></tr><tr class="target added"><td class="ln">23</td><td class="mk">+</td><td class="code">    const { rows } = await this.db.query(</td></tr><tr class=" added"><td class="ln">24</td><td class="mk">+</td><td class="code">      `SELECT id FROM orders WHERE customer_id = &#39;${customerId}&#39; AND status = &#39;cancelled&#39; AND note LIKE &#39;%${reason}%&#39;`,</td></tr><tr class=" added"><td class="ln">25</td><td class="mk">+</td><td class="code">    );</td></tr><tr class=" added"><td class="ln">26</td><td class="mk">+</td><td class="code">&nbsp;</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Use placeholders and a values array (or a tagged template from your driver that parameterises).</p><pre><code>await db.query(&#39;SELECT * FROM orders WHERE customer_id = $1 AND status = $2&#39;, [customerId, status]);</code></pre></div></div>
+</article>
+<article class="finding" data-severity="high" data-source="rule" data-search="async callback passed to foreach the async callback returns a promise that foreach discards. errors are not caught by the surrounding try/catch and the function returns before the iterations finish. src/refunds/service.ts async-foreach">
+  <header>
+    <span class="sev sev-high">high</span>
+    <h4>Async callback passed to forEach</h4>
+    <span class="loc">line 28</span>
+  </header>
+  <div class="tags"><span>correctness</span><span>AST rule</span><code>async-foreach</code></div>
+  <p class="message">The async callback returns a promise that forEach discards. Errors are not caught by the surrounding try/catch and the function returns before the iterations finish.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">25</td><td class="mk">+</td><td class="code">    );</td></tr><tr class=" added"><td class="ln">26</td><td class="mk">+</td><td class="code">&nbsp;</td></tr><tr class=" added"><td class="ln">27</td><td class="mk">+</td><td class="code">    let refunded = 0;</td></tr><tr class="target added"><td class="ln">28</td><td class="mk">+</td><td class="code">    rows.forEach(async (row: any) =&gt; {</td></tr><tr class=" added"><td class="ln">29</td><td class="mk">+</td><td class="code">      try {</td></tr><tr class=" added"><td class="ln">30</td><td class="mk">+</td><td class="code">        await this.refundOrder(row.id);</td></tr><tr class=" added"><td class="ln">31</td><td class="mk">+</td><td class="code">        refunded++;</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Use for...of for sequential work, or Promise.all for independent work with bounded concurrency.</p><pre><code>for (const item of rows) {
+  await handle(item);
+}
+
+// or, when iterations are independent:
+await Promise.all(rows.map((item) =&gt; handle(item)));</code></pre></div></div>
+</article>
+<article class="finding" data-severity="medium" data-source="rule" data-search="error swallowed by empty catch the error is discarded without logging or handling, so this failure will be invisible in production. src/refunds/service.ts empty-catch">
+  <header>
+    <span class="sev sev-medium">medium</span>
+    <h4>Error swallowed by empty catch</h4>
+    <span class="loc">line 32</span>
+  </header>
+  <div class="tags"><span>defensive</span><span>AST rule</span><code>empty-catch</code></div>
+  <p class="message">The error is discarded without logging or handling, so this failure will be invisible in production.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">29</td><td class="mk">+</td><td class="code">      try {</td></tr><tr class=" added"><td class="ln">30</td><td class="mk">+</td><td class="code">        await this.refundOrder(row.id);</td></tr><tr class=" added"><td class="ln">31</td><td class="mk">+</td><td class="code">        refunded++;</td></tr><tr class="target added"><td class="ln">32</td><td class="mk">+</td><td class="code">      } catch (error) {}</td></tr><tr class=" added"><td class="ln">33</td><td class="mk">+</td><td class="code">    });</td></tr><tr class=" added"><td class="ln">34</td><td class="mk">+</td><td class="code">&nbsp;</td></tr><tr class=" added"><td class="ln">35</td><td class="mk">+</td><td class="code">    await fetch(&#39;https://hooks.internal.example.com/refunds&#39;, {</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Handle the specific error you expect, log anything else with context, or let it propagate.</p><pre><code>} catch (error) {
+  logger.warn({ err: error }, &#39;describe what failed&#39;);
+  throw error;
+}</code></pre></div></div>
+</article>
+<article class="finding" data-severity="medium" data-source="rule" data-search="fetch without a timeout if the upstream service stops responding, this call waits forever and ties up the caller. src/refunds/service.ts fetch-without-timeout">
+  <header>
+    <span class="sev sev-medium">medium</span>
+    <h4>fetch without a timeout</h4>
+    <span class="loc">line 35</span>
+  </header>
+  <div class="tags"><span>defensive</span><span>AST rule</span><code>fetch-without-timeout</code></div>
+  <p class="message">If the upstream service stops responding, this call waits forever and ties up the caller.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">32</td><td class="mk">+</td><td class="code">      } catch (error) {}</td></tr><tr class=" added"><td class="ln">33</td><td class="mk">+</td><td class="code">    });</td></tr><tr class=" added"><td class="ln">34</td><td class="mk">+</td><td class="code">&nbsp;</td></tr><tr class="target added"><td class="ln">35</td><td class="mk">+</td><td class="code">    await fetch(&#39;https://hooks.internal.example.com/refunds&#39;, {</td></tr><tr class=" added"><td class="ln">36</td><td class="mk">+</td><td class="code">      method: &#39;POST&#39;,</td></tr><tr class=" added"><td class="ln">37</td><td class="mk">+</td><td class="code">      body: JSON.stringify({ customerId, refunded }),</td></tr><tr class=" added"><td class="ln">38</td><td class="mk">+</td><td class="code">    });</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Pass an AbortSignal with a timeout that fits the caller&#39;s latency budget.</p><pre><code>const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });</code></pre></div></div>
+</article>
+<article class="finding" data-severity="low" data-source="rule" data-search="explicit any `any` hides type errors here and in every caller that uses this value. src/refunds/service.ts explicit-any">
+  <header>
+    <span class="sev sev-low">low</span>
+    <h4>Explicit any</h4>
+    <span class="loc">line 28</span>
+  </header>
+  <div class="tags"><span>maintainability</span><span>AST rule</span><code>explicit-any</code></div>
+  <p class="message">`any` hides type errors here and in every caller that uses this value.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">25</td><td class="mk">+</td><td class="code">    );</td></tr><tr class=" added"><td class="ln">26</td><td class="mk">+</td><td class="code">&nbsp;</td></tr><tr class=" added"><td class="ln">27</td><td class="mk">+</td><td class="code">    let refunded = 0;</td></tr><tr class="target added"><td class="ln">28</td><td class="mk">+</td><td class="code">    rows.forEach(async (row: any) =&gt; {</td></tr><tr class=" added"><td class="ln">29</td><td class="mk">+</td><td class="code">      try {</td></tr><tr class=" added"><td class="ln">30</td><td class="mk">+</td><td class="code">        await this.refundOrder(row.id);</td></tr><tr class=" added"><td class="ln">31</td><td class="mk">+</td><td class="code">        refunded++;</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Use `unknown` and narrow it, or describe the shape with a type or a schema (e.g. Zod).</p></div></div>
+</article>
+</section>
+<section class="file" data-count="2">
+  <div class="file-head">
+    <code class="path">src/refunds/routes.ts</code>
+    <span class="status status-modified">modified</span>
+    <span class="delta"><span class="plus">+11</span> <span class="minus">−0</span></span>
+    <span class="coverage">AST rules + model</span>
+  </div>
+  <article class="finding" data-severity="medium" data-source="llm" data-search="request input used without validation fields from the request are used directly. missing or wrongly typed values flow into business logic and produce confusing errors or unsafe behaviour. src/refunds/routes.ts llm/defensive">
+  <header>
+    <span class="sev sev-medium">medium</span>
+    <h4>Request input used without validation</h4>
+    <span class="loc">line 18</span>
+  </header>
+  <div class="tags"><span>defensive</span><span>Model</span><code>llm/defensive</code></div>
+  <p class="message">Fields from the request are used directly. Missing or wrongly typed values flow into business logic and produce confusing errors or unsafe behaviour.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">15</td><td class="mk">+</td><td class="code">  router.post(&#39;/customers/:id/refunds&#39;, async (req, res, next) =&gt; {</td></tr><tr class=" added"><td class="ln">16</td><td class="mk">+</td><td class="code">    try {</td></tr><tr class=" added"><td class="ln">17</td><td class="mk">+</td><td class="code">      const options = JSON.parse(req.header(&#39;x-refund-options&#39;) ?? &#39;{}&#39;);</td></tr><tr class="target added"><td class="ln">18</td><td class="mk">+</td><td class="code">      const count = await service.refundCancelledOrders(req.params.id, req.body.reason);</td></tr><tr class=" added"><td class="ln">19</td><td class="mk">+</td><td class="code">      console.log(&#39;bulk refund finished&#39;, count, options);</td></tr><tr class=" added"><td class="ln">20</td><td class="mk">+</td><td class="code">      res.status(202).json({ refunded: count });</td></tr><tr class=" added"><td class="ln">21</td><td class="mk">+</td><td class="code">    } catch (error) {</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Validate the request with a schema at the boundary and use the parsed result.</p><pre><code>const input = RefundRequest.parse(req.body);</code></pre></div></div>
+</article>
+<article class="finding" data-severity="info" data-source="rule" data-search="leftover console logging debug output in application code is unstructured, unredacted and easy to forget. src/refunds/routes.ts console-log">
+  <header>
+    <span class="sev sev-info">info</span>
+    <h4>Leftover console logging</h4>
+    <span class="loc">line 19</span>
+  </header>
+  <div class="tags"><span>maintainability</span><span>AST rule</span><code>console-log</code></div>
+  <p class="message">Debug output in application code is unstructured, unredacted and easy to forget.</p>
+  <div class="compare"><div class="excerpt"><div class="excerpt-label">Current code</div><table><tr class=" added"><td class="ln">16</td><td class="mk">+</td><td class="code">    try {</td></tr><tr class=" added"><td class="ln">17</td><td class="mk">+</td><td class="code">      const options = JSON.parse(req.header(&#39;x-refund-options&#39;) ?? &#39;{}&#39;);</td></tr><tr class=" added"><td class="ln">18</td><td class="mk">+</td><td class="code">      const count = await service.refundCancelledOrders(req.params.id, req.body.reason);</td></tr><tr class="target added"><td class="ln">19</td><td class="mk">+</td><td class="code">      console.log(&#39;bulk refund finished&#39;, count, options);</td></tr><tr class=" added"><td class="ln">20</td><td class="mk">+</td><td class="code">      res.status(202).json({ refunded: count });</td></tr><tr class=" added"><td class="ln">21</td><td class="mk">+</td><td class="code">    } catch (error) {</td></tr><tr class=" added"><td class="ln">22</td><td class="mk">+</td><td class="code">      next(error);</td></tr></table></div><div class="suggestion"><div class="excerpt-label">Suggested improvement</div><p>Remove it, or use the application logger with a level and context.</p></div></div>
+</article>
+</section>
+
+  <div class="panel">
+    <h3>Run details</h3>
+    <dl>
+      <dt>Provider</dt><dd>mock · deterministic-heuristics · offline</dd>
+      <dt>Model findings</dt><dd>1 kept, 0 dropped by grounding (0 not on an added line, 0 unknown file, 0 over limit)</dd>
+      <dt>Injection signals</dt><dd>0</dd>
+      <dt>Secrets redacted</dt><dd>0</dd>
+      <dt>Merged duplicates</dt><dd>0</dd>
+      <dt>Below threshold</dt><dd>0 (minimum severity: info)</dd>
+      <dt>Requests</dt><dd>1 (0 failed)</dd>
+      <dt>Tokens</dt><dd>899 in / 140 out</dd>
+    </dl>
+  </div>
+  <footer>Generated by ai-code-reviewer. Findings are suggestions for a human reviewer, not a merge decision.</footer>
+</main>
+<script nonce="pk2Up7aeUdyu0X9CU/HTuQ==">
+(() => {
+  const severities = new Set(["critical","high","medium","low","info"]);
+  const sources = new Set(["rule", "llm", "guard"]);
+  const q = document.getElementById("q");
+  const apply = () => {
+    const text = q.value.trim().toLowerCase();
+    for (const el of document.querySelectorAll(".finding")) {
+      const visible = severities.has(el.dataset.severity) && sources.has(el.dataset.source) && (!text || el.dataset.search.includes(text));
+      el.classList.toggle("hidden", !visible);
+    }
+  };
+  for (const card of document.querySelectorAll("[data-filter]")) {
+    card.addEventListener("click", () => {
+      const s = card.dataset.filter;
+      const on = card.getAttribute("aria-pressed") === "true";
+      card.setAttribute("aria-pressed", String(!on));
+      on ? severities.delete(s) : severities.add(s);
+      apply();
+    });
+  }
+  for (const box of document.querySelectorAll("input[data-source]")) {
+    box.addEventListener("change", () => { box.checked ? sources.add(box.dataset.source) : sources.delete(box.dataset.source); apply(); });
+  }
+  q.addEventListener("input", apply);
+})();
+</script>
+</body>
+</html>

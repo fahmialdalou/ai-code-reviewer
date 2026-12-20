@@ -1,0 +1,163 @@
+{
+  "meta": {
+    "title": "Add bulk refunds for cancelled orders",
+    "description": "Support needs to refund all orders that were cancelled during last week's warehouse outage. This adds a bulk endpoint that refunds every cancelled order for a customer and calls the payment provider for each one.",
+    "origin": {
+      "kind": "example",
+      "label": "examples/bulk-refunds"
+    },
+    "generatedAt": "2026-12-20T01:11:51.399Z",
+    "provider": {
+      "name": "mock",
+      "model": "deterministic-heuristics",
+      "external": false
+    },
+    "minSeverity": "info",
+    "failOn": "high"
+  },
+  "verdict": "fail",
+  "summary": "Reviewed 2 file(s) with offline heuristics: 1 observation(s) (defensive).",
+  "findings": [
+    {
+      "id": "3bd3ef7ee8e1",
+      "source": "rule",
+      "ruleId": "sql-interpolation",
+      "category": "security",
+      "severity": "critical",
+      "path": "src/refunds/service.ts",
+      "line": 23,
+      "title": "SQL built with string interpolation",
+      "message": "User-controlled values in this query text can change the query itself. Pass them as parameters instead.",
+      "suggestion": {
+        "description": "Use placeholders and a values array (or a tagged template from your driver that parameterises).",
+        "code": "await db.query('SELECT * FROM orders WHERE customer_id = $1 AND status = $2', [customerId, status]);"
+      }
+    },
+    {
+      "id": "9c15a399919d",
+      "source": "rule",
+      "ruleId": "async-foreach",
+      "category": "correctness",
+      "severity": "high",
+      "path": "src/refunds/service.ts",
+      "line": 28,
+      "title": "Async callback passed to forEach",
+      "message": "The async callback returns a promise that forEach discards. Errors are not caught by the surrounding try/catch and the function returns before the iterations finish.",
+      "suggestion": {
+        "description": "Use for...of for sequential work, or Promise.all for independent work with bounded concurrency.",
+        "code": "for (const item of rows) {\n  await handle(item);\n}\n\n// or, when iterations are independent:\nawait Promise.all(rows.map((item) => handle(item)));"
+      }
+    },
+    {
+      "id": "8ed425e886de",
+      "source": "llm",
+      "ruleId": "llm/defensive",
+      "category": "defensive",
+      "severity": "medium",
+      "path": "src/refunds/routes.ts",
+      "line": 18,
+      "title": "Request input used without validation",
+      "message": "Fields from the request are used directly. Missing or wrongly typed values flow into business logic and produce confusing errors or unsafe behaviour.",
+      "suggestion": {
+        "description": "Validate the request with a schema at the boundary and use the parsed result.",
+        "code": "const input = RefundRequest.parse(req.body);"
+      }
+    },
+    {
+      "id": "d19fd6947508",
+      "source": "rule",
+      "ruleId": "empty-catch",
+      "category": "defensive",
+      "severity": "medium",
+      "path": "src/refunds/service.ts",
+      "line": 32,
+      "title": "Error swallowed by empty catch",
+      "message": "The error is discarded without logging or handling, so this failure will be invisible in production.",
+      "suggestion": {
+        "description": "Handle the specific error you expect, log anything else with context, or let it propagate.",
+        "code": "} catch (error) {\n  logger.warn({ err: error }, 'describe what failed');\n  throw error;\n}"
+      }
+    },
+    {
+      "id": "fd363321a963",
+      "source": "rule",
+      "ruleId": "fetch-without-timeout",
+      "category": "defensive",
+      "severity": "medium",
+      "path": "src/refunds/service.ts",
+      "line": 35,
+      "title": "fetch without a timeout",
+      "message": "If the upstream service stops responding, this call waits forever and ties up the caller.",
+      "suggestion": {
+        "description": "Pass an AbortSignal with a timeout that fits the caller's latency budget.",
+        "code": "const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });"
+      }
+    },
+    {
+      "id": "8a74e815a705",
+      "source": "rule",
+      "ruleId": "explicit-any",
+      "category": "maintainability",
+      "severity": "low",
+      "path": "src/refunds/service.ts",
+      "line": 28,
+      "title": "Explicit any",
+      "message": "`any` hides type errors here and in every caller that uses this value.",
+      "suggestion": {
+        "description": "Use `unknown` and narrow it, or describe the shape with a type or a schema (e.g. Zod)."
+      }
+    },
+    {
+      "id": "0ff04acfe2ac",
+      "source": "rule",
+      "ruleId": "console-log",
+      "category": "maintainability",
+      "severity": "info",
+      "path": "src/refunds/routes.ts",
+      "line": 19,
+      "title": "Leftover console logging",
+      "message": "Debug output in application code is unstructured, unredacted and easy to forget.",
+      "suggestion": {
+        "description": "Remove it, or use the application logger with a level and context."
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "src/refunds/routes.ts",
+      "status": "modified",
+      "additions": 11,
+      "deletions": 0,
+      "reviewedByRules": true,
+      "reviewedByLlm": true
+    },
+    {
+      "path": "src/refunds/service.ts",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 0,
+      "reviewedByRules": true,
+      "reviewedByLlm": true
+    }
+  ],
+  "excluded": [],
+  "notices": [],
+  "stats": {
+    "grounding": {
+      "accepted": 1,
+      "unknownFile": 0,
+      "lineNotAdded": 0,
+      "overLimit": 0
+    },
+    "redactions": 0,
+    "injectionSignals": 0,
+    "belowThreshold": 0,
+    "duplicatesMerged": 0
+  },
+  "usage": {
+    "requests": 1,
+    "failedRequests": 0,
+    "inputTokens": 899,
+    "outputTokens": 140
+  }
+}

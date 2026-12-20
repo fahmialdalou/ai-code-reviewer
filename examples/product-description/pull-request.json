@@ -1,0 +1,4 @@
+{
+  "title": "Render rich product descriptions and show review highlights",
+  "description": "Merchandising now writes product descriptions as HTML in the CMS. This renders them on the product page and loads the latest review for each related product."
+}

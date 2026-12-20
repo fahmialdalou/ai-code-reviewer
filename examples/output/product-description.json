@@ -1,0 +1,154 @@
+{
+  "meta": {
+    "title": "Render rich product descriptions and show review highlights",
+    "description": "Merchandising now writes product descriptions as HTML in the CMS. This renders them on the product page and loads the latest review for each related product.",
+    "origin": {
+      "kind": "example",
+      "label": "examples/product-description"
+    },
+    "generatedAt": "2026-12-20T01:11:52.502Z",
+    "provider": {
+      "name": "mock",
+      "model": "deterministic-heuristics",
+      "external": false
+    },
+    "minSeverity": "info",
+    "failOn": "high"
+  },
+  "verdict": "fail",
+  "summary": "Reviewed 1 file(s) with offline heuristics: 1 observation(s) (maintainability).",
+  "findings": [
+    {
+      "id": "bf10a599b685",
+      "source": "rule",
+      "ruleId": "async-use-effect",
+      "category": "correctness",
+      "severity": "high",
+      "path": "src/components/ProductDescription.tsx",
+      "line": 9,
+      "title": "Async function passed to useEffect",
+      "message": "React ignores the returned promise, so there is no cleanup: a slow request can resolve after unmount or after a newer request and overwrite fresh state.",
+      "suggestion": {
+        "description": "Run the async work inside the effect and cancel it in the cleanup.",
+        "code": "useEffect(() => {\n  const controller = new AbortController();\n  load(controller.signal).catch(handleError);\n  return () => controller.abort();\n}, [deps]);"
+      }
+    },
+    {
+      "id": "2b859ab1b132",
+      "source": "rule",
+      "ruleId": "unsafe-html",
+      "category": "security",
+      "severity": "high",
+      "path": "src/components/ProductDescription.tsx",
+      "line": 23,
+      "title": "Unsanitised HTML injection",
+      "message": "This renders a string as HTML. If any part of it comes from users, a CMS or an API, it can execute script in the visitor's session.",
+      "suggestion": {
+        "description": "Render as text, or sanitise with an allowlist-based sanitiser before rendering.",
+        "code": "import DOMPurify from 'dompurify';\n\n<div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }} />"
+      }
+    },
+    {
+      "id": "de95cef11034",
+      "source": "rule",
+      "ruleId": "fetch-without-timeout",
+      "category": "defensive",
+      "severity": "medium",
+      "path": "src/components/ProductDescription.tsx",
+      "line": 12,
+      "title": "fetch without a timeout",
+      "message": "If the upstream service stops responding, this call waits forever and ties up the caller.",
+      "suggestion": {
+        "description": "Pass an AbortSignal with a timeout that fits the caller's latency budget.",
+        "code": "const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });"
+      }
+    },
+    {
+      "id": "56ed46eb95fd",
+      "source": "rule",
+      "ruleId": "await-in-loop",
+      "category": "performance",
+      "severity": "low",
+      "path": "src/components/ProductDescription.tsx",
+      "line": 12,
+      "title": "Sequential await inside a loop",
+      "message": "Each iteration waits for the previous one. If iterations are independent (for example one query per id), total latency grows linearly with the list size.",
+      "suggestion": {
+        "description": "Batch the lookup into one query, or run iterations concurrently with a concurrency limit.",
+        "code": "const rows = await db.order.findMany({ where: { id: { in: ids } } });\n\n// or\nawait Promise.all(ids.map((id) => limit(() => load(id))));"
+      }
+    },
+    {
+      "id": "68baa23eb966",
+      "source": "rule",
+      "ruleId": "explicit-any",
+      "category": "maintainability",
+      "severity": "low",
+      "path": "src/components/ProductDescription.tsx",
+      "line": 13,
+      "title": "Explicit any",
+      "message": "`any` hides type errors here and in every caller that uses this value.",
+      "suggestion": {
+        "description": "Use `unknown` and narrow it, or describe the shape with a type or a schema (e.g. Zod)."
+      }
+    },
+    {
+      "id": "1e17fcee09f6",
+      "source": "llm",
+      "ruleId": "llm/maintainability",
+      "category": "maintainability",
+      "severity": "low",
+      "path": "src/components/ProductDescription.tsx",
+      "line": 27,
+      "title": "Nested ternary",
+      "message": "Nested conditional expressions are hard to read and easy to get wrong when modified.",
+      "suggestion": {
+        "description": "Use an if/else chain or a lookup table."
+      }
+    },
+    {
+      "id": "a60f5df240b6",
+      "source": "rule",
+      "ruleId": "console-log",
+      "category": "maintainability",
+      "severity": "info",
+      "path": "src/components/ProductDescription.tsx",
+      "line": 16,
+      "title": "Leftover console logging",
+      "message": "Debug output in application code is unstructured, unredacted and easy to forget.",
+      "suggestion": {
+        "description": "Remove it, or use the application logger with a level and context."
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "src/components/ProductDescription.tsx",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 4,
+      "reviewedByRules": true,
+      "reviewedByLlm": true
+    }
+  ],
+  "excluded": [],
+  "notices": [],
+  "stats": {
+    "grounding": {
+      "accepted": 1,
+      "unknownFile": 0,
+      "lineNotAdded": 0,
+      "overLimit": 0
+    },
+    "redactions": 0,
+    "injectionSignals": 0,
+    "belowThreshold": 0,
+    "duplicatesMerged": 0
+  },
+  "usage": {
+    "requests": 1,
+    "failedRequests": 0,
+    "inputTokens": 868,
+    "outputTokens": 104
+  }
+}
