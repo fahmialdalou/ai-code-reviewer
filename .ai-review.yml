@@ -1,0 +1,24 @@
+# Example configuration. Every key is optional; unknown keys are rejected.
+minSeverity: info
+failOn: high
+exclude:
+  - '**/*.generated.ts'
+  - '**/__snapshots__/**'
+  - 'dist/**'
+rules:
+  console-log: false
+  explicit-any:
+    severity: info
+llm:
+  provider: mock # none | mock | anthropic | openai | gemini
+  focus: [security, correctness]
+  maxFindingsPerFile: 8
+budget:
+  maxRequests: 6
+  maxTotalInputTokens: 120000
+  # maxCostUsd: 0.50
+  # pricing: { inputPerMillionTokens: 3, outputPerMillionTokens: 15 }
+privacy:
+  allowExternalProviders: false # must be true before code leaves the machine
+  allowPrivateRepositories: false # and this too for private repos or local changes
+  redactSecrets: true
