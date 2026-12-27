@@ -42,7 +42,7 @@
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   }
 }
